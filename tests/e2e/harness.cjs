@@ -71,6 +71,12 @@ function answer(url) {
       return json(out);
     }
     if (u.pathname.endsWith('/search')) return json({ coins: [] });
+    if (u.pathname.endsWith('/coins/markets')) {
+      const sym = { bitcoin: 'BTC-USD', ethereum: 'ETH-USD' }[u.searchParams.get('ids')];
+      if (!sym) return json([]);
+      const m = MARKET[sym];
+      return json([{ high_24h: m.now * 1.02, low_24h: m.open * 0.98, ath: m.now * 1.25, market_cap: m.now * 19.9e6 }]);
+    }
     return json({ prices: [] });
   }
   if (h === 'api.gold-api.com') {
@@ -95,6 +101,7 @@ function answer(url) {
     }
     return json({ status: 'ok', values });
   }
+  if (h === 'api.alternative.me') return json({ data: [{ value: '72', value_classification: 'Greed', timestamp: String(Math.floor(Date.now() / 1000)) }] });
   if (h === 'open.er-api.com') return json({ result: 'success', rates: { USD: 1, EUR: 0.9, MXN: 18, CLP: 950, GBP: 0.78, JPY: 150 } });
   return { status: 404, body: '' }; // logos and anything else: no network
 }

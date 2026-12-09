@@ -19,6 +19,18 @@ import { marketSeries, realSeries, rangeForSpan, priceAt } from './series.js';
 import { snapshots, recordSnapshot, replaceSnapshots } from './snapshots.js';
 import { targets, plan, openTargets } from './targets.js';
 import { loadStats } from './stats.js';
+
+// A context figure's value; Fear & Greed gets its number, its name and a small
+// red-to-green meter with a marker where today's reading sits.
+function statValue(x) {
+  if (!x.fg) return h('span.field-value', { text: x.value });
+  const v = x.fg.value;
+  const tone = v < 25 ? 'xfear' : v < 47 ? 'fear' : v < 55 ? 'neutral' : v < 76 ? 'greed' : 'xgreed';
+  return h(`span.field-value.fg.${tone}`, { 'aria-label': `${v} de 100, ${x.fg.label}` },
+    h('span.fg-meter', { 'aria-hidden': 'true' }, h('i', { style: { left: `${v}%` } })),
+    h('b.fg-num', { text: String(v) }),
+    h('span.fg-name', { text: x.fg.label }));
+}
 import { startUpdates, APP_VERSION } from './update.js';
 import { showWhatsNew, showLatest } from './whatsnew.js';
 import { startPrivacy } from './privacy.js';
@@ -929,7 +941,7 @@ function openWatch(id) {
     const q = P.quoteOf(a);
     const rows = await loadStats(a, { price: q && q.p, rate: P.rate(ccy()), ccy: ccy(), finnhubKey: state.settings.finnhubKey, historyKey: state.settings.historyKey });
     if (!rows.length) return;
-    statsGroup.replaceChildren(...rows.map(x => h('div.field', null, h('span.field-label', { text: x.label }), h('span.field-value', { text: x.value }))));
+    statsGroup.replaceChildren(...rows.map(x => h('div.field', null, h('span.field-label', { text: x.label }), statValue(x))));
     statsGroup.hidden = false;
   }
 
@@ -1651,7 +1663,7 @@ function openDetail(id, { edit = false } = {}) {
     const q = P.quoteOf(a);
     const rows = await loadStats(a, { price: q && q.p, rate: P.rate(ccy()), ccy: ccy(), finnhubKey: state.settings.finnhubKey, historyKey: state.settings.historyKey });
     if (!rows.length) return;
-    statsGroup.replaceChildren(...rows.map(x => fieldRow(x.label, h('span.field-value', { text: x.value }))));
+    statsGroup.replaceChildren(...rows.map(x => fieldRow(x.label, statValue(x))));
     statsGroup.hidden = false;
   }
 

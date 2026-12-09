@@ -8,6 +8,25 @@ const CG = 'https://api.coingecko.com/api/v3';
 const CB = 'https://api.exchange.coinbase.com';
 const FINNHUB = 'https://finnhub.io/api/v1';
 const TD = 'https://api.twelvedata.com';
+const FNG = 'https://api.alternative.me/fng/?limit=1';
+
+// Crypto Fear & Greed index (alternative.me, free, no key). Updated once a day.
+const FG_NAMES = { 'Extreme Fear': 'Miedo extremo', Fear: 'Miedo', Neutral: 'Neutral', Greed: 'Codicia', 'Extreme Greed': 'Codicia extrema' };
+let fgHit = null; // { t, fg }
+/** { value 0–100, label } or null. Never throws. */
+export async function loadFearGreed() {
+  if (fgHit && Date.now() - fgHit.t < 30 * 60e3) return fgHit.fg;
+  try {
+    const d = ((await json(FNG)).data || [])[0];
+    const value = Math.round(Number(d && d.value));
+    if (Number.isFinite(value) && value >= 0 && value <= 100) {
+      fgHit = { t: Date.now(), fg: { value, label: FG_NAMES[d.value_classification] || fgName(value) } };
+    }
+  } catch { /* keep whatever was cached */ }
+  return fgHit ? fgHit.fg : null;
+}
+/** Same bands as alternative.me: 0–24, 25–46, 47–54, 55–75, 76–100. */
+export const fgName = v => v < 25 ? 'Miedo extremo' : v < 47 ? 'Miedo' : v < 55 ? 'Neutral' : v < 76 ? 'Codicia' : 'Codicia extrema';
 
 const cache = new Map(); // asset id -> { t, raw }
 const num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -62,6 +81,7 @@ async function fetchRaw(a, keys) {
 
 /** price: live USD price; rate: display currency per USD. Never throws. */
 export async function loadStats(a, { price, rate, ccy, finnhubKey, historyKey }) {
+  const fgP = a.kind === 'crypto' && a.cg === 'bitcoin' ? loadFearGreed() : null;
   let hit = cache.get(a.id);
   if (!hit || Date.now() - hit.t > 5 * 60e3) {
     try {
@@ -69,8 +89,7 @@ export async function loadStats(a, { price, rate, ccy, finnhubKey, historyKey })
       if (raw) { hit = { t: Date.now(), raw }; cache.set(a.id, hit); }
     } catch { /* keep whatever was cached */ }
   }
-  if (!hit) return [];
-  const s = hit.raw, rows = [];
+  const s = hit ? hit.raw : {}, rows = [];
   const money = v => F.price(v * rate, ccy);
   if (s.high) rows.push({ label: `Máximo ${s.dayLabel}`, value: money(s.high) });
   if (s.low) rows.push({ label: `Mínimo ${s.dayLabel}`, value: money(s.low) });
@@ -79,5 +98,7 @@ export async function loadStats(a, { price, rate, ccy, finnhubKey, historyKey })
     if (price) rows.push({ label: 'Distancia al máximo', value: F.pct(Math.min(0, price / s.peak - 1)) });
   }
   if (s.cap) rows.push({ label: 'Capitalización', value: F.compactMoney(s.cap * rate, ccy) });
+  const fg = fgP && await fgP;
+  if (fg) rows.push({ label: 'Miedo y codicia', value: `${fg.value} · ${fg.label}`, fg });
   return rows;
 }

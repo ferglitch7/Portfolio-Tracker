@@ -530,6 +530,15 @@ svg { display: block; }
 .field-value.strong { color: var(--label); font-weight: 600; }
 .field-value.up { color: var(--up); font-weight: 600; }
 .field-value.down { color: var(--down); font-weight: 600; }
+/* Fear & Greed: meter + number + name (BTC detail). */
+.field-value.fg { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; }
+.fg-meter { position: relative; width: 44px; height: 5px; border-radius: 3px; flex: none;
+  background: linear-gradient(90deg, #e5484d 0%, #f08c2e 30%, #c9b23a 50%, #8bc34a 70%, #30a46c 100%); }
+.fg-meter i { position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: #fff; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3); }
+.fg-num { font-weight: 700; }
+.fg.xfear .fg-num { color: #e5484d; } .fg.fear .fg-num { color: #f08c2e; } .fg.neutral .fg-num { color: #c9a227; }
+.fg.greed .fg-num { color: #7cb342; } .fg.xgreed .fg-num { color: var(--up); }
 .field-input { flex: 1; min-width: 0; height: 52px; border: 0; outline: 0; background: none; text-align: right; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
 .field-input.left { text-align: left; }
 .field-input::placeholder { color: var(--label-3); }

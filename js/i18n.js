@@ -109,7 +109,7 @@ const EN = new Map(Object.entries({
   'Registrar compra': 'Record a buy', 'Registrar venta': 'Record a sale', 'Registrar dividendo': 'Record a dividend', 'Registrar recompensa': 'Record a reward',
   'Ganancia': 'Gain', 'Peso': 'Weight', 'Sin precio en vivo': 'No live price',
   'Máximo histórico': 'All-time high', 'Máximo de 52 semanas': '52-week high', 'Mínimo de 52 semanas': '52-week low',
-  'Distancia al máximo': 'From the high', 'Capitalización': 'Market cap', 'Volumen': 'Volume',
+  'Distancia al máximo': 'From the high', 'Capitalización': 'Market cap', 'Miedo y codicia': 'Fear & Greed', 'En Bitcoin, junto a la capitalización: el ánimo del mercado crypto de hoy, de 0 (miedo extremo) a 100 (codicia extrema).': 'In Bitcoin, next to the market cap: today’s mood of the crypto market, from 0 (extreme fear) to 100 (extreme greed).', 'Miedo extremo': 'Extreme fear', 'Miedo': 'Fear', 'Codicia': 'Greed', 'Codicia extrema': 'Extreme greed', 'Volumen': 'Volume',
 
   // settings
   'No válida': 'Not valid', 'Moneda': 'Currency', 'Copia guardada': 'Copy saved',
@@ -174,6 +174,7 @@ const tr = s => (EN.has(s) ? EN.get(s) : s);
 
 const PATTERNS = [
   [/^hace (\d+) min$/, (_, n) => `${n} min ago`],
+  [/^(\d+) de 100, (.+)$/, (_, n, w) => `${n} of 100, ${tr(w)}`],
   [/^hace (\d+) h$/, (_, n) => `${n} h ago`],
   [/^(\d+) clases$/, (_, n) => `${n} classes`],
   [/^(\d+) (activo|activos)$/, (_, n) => `${n} ${n === '1' ? 'asset' : 'assets'}`],
