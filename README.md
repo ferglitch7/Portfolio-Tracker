@@ -84,6 +84,8 @@ de publicar.
 | Planes de retiro (401(k), IRA, Roth, pensión) | saldo que escribes; opcionalmente se mueve con un índice (VOO, VTI o VT vía Finnhub) desde la última actualización | — | Finnhub, si sigue un índice |
 | Otro activo | valor que escribes | — | — |
 | Miedo y codicia (detalle de Bitcoin) | alternative.me, diario (se consulta cada 30 min) | — | no |
+| Puesto mundial de Bitcoin por capitalización | `data/ranking.json`: copia diaria del top 100 de companiesmarketcap.com, hecha por la GitHub Action «Ranking por capitalización» (`tools/ranking.mjs`); el puesto se recalcula con la capitalización en vivo | — | no |
+| Máximo de capitalización de Bitcoin | CoinGecko: precio máximo × oferta en esa fecha (oferta de hoy − 450 BTC por día) | — | no |
 
 Las llaves se pegan en Ajustes, se validan antes de guardarse y se quedan en
 ese navegador. Cada persona que use la app pone las suyas.
