@@ -44,12 +44,16 @@ test('backup reminder appears, saving a copy clears it; the file has no keys', a
   const h = await phone(env, { seed, extra: () => { if (!localStorage.getItem('portfolio.since')) localStorage.setItem('portfolio.since', String(Date.now() - 4 * 86400e3)); } });
   const { p } = h;
   await h.wait(2500);
-  assert.ok(await p.isVisible('#notice'));
-  assert.match(await p.textContent('#notice'), /copia/);
-  const dl = p.waitForEvent('download', { timeout: 5000 });
-  await p.tap('#notice button');
-  const file = await dl; await h.wait(1000);
+  // Out of the way: no banner on the home screen, a dot on Ajustes, a line inside.
   assert.equal(await p.isVisible('#notice'), false);
+  assert.ok(await p.$('#btn-settings.due'));
+  await p.tap('#btn-settings'); await h.wait(900);
+  assert.match(await p.textContent('.backup-due'), /copia/);
+  const dl = p.waitForEvent('download', { timeout: 5000 });
+  await p.tap('.backup-due button');
+  const file = await dl; await h.wait(1000);
+  assert.equal(await p.$('.backup-due'), null);
+  assert.equal(await p.$('#btn-settings.due'), null);
   const txt = fs.readFileSync(await file.path(), 'utf8');
   const j = JSON.parse(txt);
   assert.equal(j.holdings.length, 3);

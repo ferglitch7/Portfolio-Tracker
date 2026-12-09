@@ -18,7 +18,7 @@ test('asset rows: the asset on the left (price, change), yours on the right (val
   assert.equal(await cell('Bitcoin', '.row-chg'), '1 BTC', 'your quantity under it');
   assert.match(await cell('Oro', '.row-sub'), /^\$128,6\d/, 'gold in grams shows the price per gram');
   assert.match(await cell('Oro', '.row-chg'), /^311,03\d* g$/);
-  assert.equal(await cell('Cash', '.row-sub'), '10.000 USD', 'cash keeps its balance on the left');
+  assert.equal(await cell('Cash', '.row-sub'), '', 'cash shows only its name on the left; the amount is the value on the right');
   assert.doesNotMatch(await p.textContent('#list'), /×/);
   await h.close();
 });

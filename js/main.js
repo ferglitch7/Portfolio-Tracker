@@ -356,7 +356,7 @@ function renderHome() {
 //   'rows'  one row per class: name, amount, %, its own bar
 // In all three, tapping a class shows only its assets, and a target (if set)
 // shows next to the real split.
-const RING = { c: 60, r: 46, stroke: 15, tr: 58.5, tstroke: 3 };
+const RING = { c: 60, r: 48, stroke: 12, tr: 59, tstroke: 2.5 };
 const ringArcs = new Map(), ringGlows = new Map(), ringTargets = new Map();
 const rowMapAlloc = new Map();
 
@@ -397,7 +397,7 @@ function renderAlloc(v) {
   const ringCard = $('alloc-ringcard'), btnT = $('btn-targets'), box = $('alloc');
   if (style === 'ring') { if (legend.parentNode !== ringCard) ringCard.append(legend); }
   else if (legend.parentNode !== box) box.insertBefore(legend, ringCard);
-  if (style === 'bar') { if (btnT.parentNode !== legend) legend.append(btnT); }
+  if (style === 'bar' || style === 'ring') { if (btnT.parentNode !== legend) legend.append(btnT); }
   else if (btnT.parentNode !== box) box.append(btnT);
   bar.hidden = style !== 'bar';
   tbar.hidden = style !== 'bar' || !t;
@@ -547,6 +547,7 @@ function paintRows(rows, v) {
   box.classList.toggle('filtering', !!filter);
 }
 
+let backupMsg = null;
 function renderNotice() {
   const box = $('notice');
   const stocks = state.holdings.some(a => a.kind === 'stock');
@@ -556,14 +557,12 @@ function renderNotice() {
     msg = st === 'invalid' ? 'La llave de Finnhub no es válida' : 'Acciones sin precio en vivo';
     label = st === 'invalid' ? 'Revisar' : 'Conectar';
     action = () => openSettings();
-  } else if (state.holdings.length && !isDemo()) {
-    const days = V.backupDue(Date.now(), copySig());
-    if (days != null) {
-      msg = V.lastExport() ? `Sin copia fuera del iPhone desde hace ${days} días` : 'Aún no tienes una copia fuera del iPhone';
-      label = 'Guardar';
-      action = () => saveCopy();
-    }
   }
+  // The weekly copy reminder stays out of the way: a dot on the settings
+  // button, and a small line at the top of Ajustes.
+  const days = state.holdings.length && !isDemo() ? V.backupDue(Date.now(), copySig()) : null;
+  backupMsg = days == null ? null : V.lastExport() ? `Sin copia fuera del iPhone desde hace ${days} días` : 'Aún no tienes una copia fuera del iPhone';
+  $('btn-settings').classList.toggle('due', !!backupMsg);
   box.hidden = !msg;
   if (!msg || box.dataset.msg === msg) return;
   box.dataset.msg = msg;
@@ -860,11 +859,14 @@ function renderList(v) {
     if (unitPrice != null) {
       const pct = ratio != null ? h('span.row-pct' + (tone ? '.' + tone : ''), { text: F.pct(ratio) }) : null;
       // Prices of 1.000 or more without cents, so price and change fit beside the trend.
+      row.sub.hidden = false;
       row.sub.replaceChildren(unitPrice >= 1000 ? F.wholeMoney(unitPrice, ccy()) : F.price(unitPrice, ccy()), ...(pct ? [pct] : []));
       row.chg.textContent = qtyLabel(a);
       row.chg.className = 'row-chg qty';
     } else {
-      row.sub.textContent = qtyLabel(a);
+      // Cash: the name says it all; its amount is already the value on the right.
+      row.sub.textContent = a.kind === 'cash' ? '' : qtyLabel(a);
+      row.sub.hidden = !row.sub.textContent;
       row.chg.className = 'row-chg ' + tone;
       if (ratio != null) row.chg.textContent = F.pct(ratio);
       else if (a.kind === 'custom' || a.kind === 'retire' || (a.kind === 'cash' && a.sym === ccy())) row.chg.textContent = '';
@@ -1943,6 +1945,8 @@ function openSettings() {
   const view = makeView({
     title: 'Ajustes',
     body: [
+      backupMsg ? h('div.backup-due', null, h('span', { text: backupMsg }),
+        h('button', { type: 'button', text: 'Guardar', onclick: async e => { const line = e.currentTarget.parentNode; await saveCopy(); paintLast(); renderNotice(); if (!backupMsg) line.remove(); } })) : null,
       h('div.group', null,
         fieldButton('Moneda', { value: ccyValue, chevron: true, onclick: () => sheet.push(currencyView(sheet)) }),
         h('div.field', null, h('span.field-label', { text: 'Ocultar importes' }), h('span.field-value'), hide.el),

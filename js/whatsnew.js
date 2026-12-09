@@ -27,6 +27,12 @@ const ICON = {
 /** Newest first. `tone` is a CSS colour variable for the icon. */
 export const NOTES = [
   {
+    version: '2.6',
+    items: [
+      { icon: 'list', tone: '--tint', title: 'Inicio más compacto', text: 'El anillo ocupa la mitad y el aviso de copia pasó a Ajustes: un punto en el engranaje te avisa.' },
+    ],
+  },
+  {
     version: '2.5',
     items: [
       { icon: 'chart', tone: '--k-crypto', title: 'Toca para ver más', text: 'En Bitcoin, miedo y codicia abre un medidor; la capitalización, su máximo y su puesto entre todos los activos.' },
