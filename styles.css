@@ -47,15 +47,15 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #000000;
-    --card: #1c1c1e;
-    --sheet: #1c1c1e;
-    --raised: #2c2c2e;
+    --card: #050506;
+    --sheet: #08080a;
+    --raised: #0c0c0e;
     --label: #ffffff;
     --label-2: rgba(235, 235, 245, 0.62);
     --label-3: rgba(235, 235, 245, 0.3);
     --sep: rgba(255, 255, 255, 0.1);
-    --fill: rgba(118, 118, 128, 0.24);
-    --fill-2: rgba(118, 118, 128, 0.36);
+    --fill: rgba(255, 255, 255, 0.07);
+    --fill-2: rgba(255, 255, 255, 0.11);
     --accent: #ffffff;
     --accent-ink: #000000;
     --tint: #34d27b;
@@ -70,8 +70,10 @@
     --k-custom: #9549c2;
     --k-retire: #6260cc;
     --blur-bg: rgba(0, 0, 0, 0.7);
-    --glass: rgba(118, 118, 128, 0.2);
-    --glass-edge: rgba(255, 255, 255, 0.1);
+    --glass: rgba(255, 255, 255, 0.06);
+    --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.018) 38%, rgba(255, 255, 255, 0) 70%);
+    --gloss-edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
+    --glass-edge: rgba(255, 255, 255, 0.11);
     --glow: 24%;
     --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.6);
     --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.4);
@@ -80,15 +82,15 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #000000;
-  --card: #1c1c1e;
-  --sheet: #1c1c1e;
-  --raised: #2c2c2e;
+  --card: #050506;
+  --sheet: #08080a;
+  --raised: #0c0c0e;
   --label: #ffffff;
   --label-2: rgba(235, 235, 245, 0.62);
   --label-3: rgba(235, 235, 245, 0.3);
   --sep: rgba(255, 255, 255, 0.1);
-  --fill: rgba(118, 118, 128, 0.24);
-  --fill-2: rgba(118, 118, 128, 0.36);
+  --fill: rgba(255, 255, 255, 0.07);
+  --fill-2: rgba(255, 255, 255, 0.11);
   --accent: #ffffff;
   --accent-ink: #000000;
   --tint: #34d27b;
@@ -103,8 +105,10 @@
   --k-custom: #9549c2;
   --k-retire: #6260cc;
   --blur-bg: rgba(0, 0, 0, 0.7);
-  --glass: rgba(118, 118, 128, 0.2);
-  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass: rgba(255, 255, 255, 0.06);
+    --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.018) 38%, rgba(255, 255, 255, 0) 70%);
+    --gloss-edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
+  --glass-edge: rgba(255, 255, 255, 0.11);
   --glow: 24%;
   --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.6);
   --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.4);
@@ -273,6 +277,12 @@ svg { display: block; }
 
 /* ---- cards and rows ---- */
 .card { background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--glass-edge); }
+/* Dark theme: deep black surfaces with a soft glossy sheen on top (no-op elsewhere). */
+.card, .group, .goal-card, .pick-list, .goal-proj-card, .goal-need { position: relative; }
+.card::after, .group::after, .goal-card::after, .pick-list::after, .goal-proj-card::after, .goal-need::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+  background: var(--gloss, none); box-shadow: var(--gloss-edge, none);
+}
 .list:empty { display: none; }
 
 .row { position: relative; overflow: hidden; }
@@ -539,6 +549,56 @@ svg { display: block; }
 .fg-num { font-weight: 700; }
 .fg.xfear .fg-num { color: #e5484d; } .fg.fear .fg-num { color: #f08c2e; } .fg.neutral .fg-num { color: #c9a227; }
 .fg.greed .fg-num { color: #7cb342; } .fg.xgreed .fg-num { color: var(--up); }
+:root { --fg-xfear: #e5484d; --fg-fear: #f08c2e; --fg-neutral: #c9a227; --fg-greed: #7cb342; --fg-xgreed: #30a46c; }
+
+/* Tappable context rows (Fear & Greed, market cap) and the panel they open. */
+.field.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.2s; }
+.field.tap:active { background: var(--fill); }
+.field-chev { flex: none; width: 15px; height: 15px; margin-left: 6px; color: var(--label-3); transition: transform 0.3s var(--ease); }
+.field-chev svg { width: 100%; height: 100%; display: block; }
+.field.open .field-chev { transform: rotate(180deg); }
+.stat-panel { padding: 4px 16px 14px; animation: panel-in 0.35s var(--ease); }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-6px); } }
+.stat-src { margin: 10px 0 0; font-size: 11px; color: var(--label-3); text-align: center; }
+
+.fg-dial { width: 210px; margin: 6px auto 0; }
+.fg-gauge { display: block; width: 100%; height: auto; overflow: visible; }
+.fg-arc { fill: none; stroke-width: 14; stroke-linecap: butt; }
+.fg-arc.xfear { stroke: var(--fg-xfear); } .fg-arc.fear { stroke: var(--fg-fear); } .fg-arc.neutral { stroke: var(--fg-neutral); }
+.fg-arc.greed { stroke: var(--fg-greed); } .fg-arc.xgreed { stroke: var(--fg-xgreed); }
+.fg-needle { transform-box: view-box; transform-origin: 100px 100px; transition: transform 1.1s cubic-bezier(0.2, 0.9, 0.25, 1.15); }
+.fg-needle line { stroke: var(--label); stroke-width: 4; stroke-linecap: round; }
+.fg-needle circle { fill: var(--label); stroke: var(--raised); stroke-width: 3; }
+.fg-read { display: flex; flex-direction: column; align-items: center; margin-top: -2px; }
+.fg-big { font-size: 40px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.fg-word { font-size: 14px; font-weight: 600; }
+.fg-scale { display: flex; justify-content: space-between; width: 210px; margin: -26px auto 0; font-size: 10px; color: var(--label-3); padding: 0 4px; }
+.fg-past { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+.fg-past-item { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 4px; border-radius: 14px; background: var(--fill); }
+.fg-past-ago { font-size: 11px; color: var(--label-2); }
+.fg-past-item b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fg-past-name { font-size: 11px; color: var(--label-2); }
+.xfear.fg-big, .xfear.fg-word, .fg-past .xfear { color: var(--fg-xfear); }
+.fear.fg-big, .fear.fg-word, .fg-past .fear { color: var(--fg-fear); }
+.neutral.fg-big, .neutral.fg-word, .fg-past .neutral { color: var(--fg-neutral); }
+.greed.fg-big, .greed.fg-word, .fg-past .greed { color: var(--fg-greed); }
+.xgreed.fg-big, .xgreed.fg-word, .fg-past .xgreed { color: var(--fg-xgreed); }
+
+.cap-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; font-size: 14px; }
+.cap-label { color: var(--label-2); }
+.cap-value { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; color: var(--label); }
+.cap-value b { font-weight: 600; }
+.cap-value small { font-size: 11px; color: var(--label-3); }
+.cap-rank { display: flex; gap: 12px; align-items: stretch; margin-top: 8px; }
+.cap-rank-num { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 104px; padding: 10px 12px; border-radius: 16px; background: var(--fill); }
+.cap-rank-num small, .cap-near small { font-size: 11px; color: var(--label-2); }
+.cap-rank-num b { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--label); }
+.cap-rank-num span { font-size: 11px; color: var(--label-3); text-align: center; }
+.cap-near { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cap-near > div { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; padding: 8px 12px; border-radius: 14px; background: var(--fill); }
+.cap-near small { grid-column: 1 / -1; }
+.cap-near span { font-size: 14px; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cap-near b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--label-2); }
 .field-input { flex: 1; min-width: 0; height: 52px; border: 0; outline: 0; background: none; text-align: right; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
 .field-input.left { text-align: left; }
 .field-input::placeholder { color: var(--label-3); }
@@ -925,6 +985,7 @@ html.locked #app { visibility: hidden; }
    A fourth choice in Ajustes → Tema; the others are untouched. Built on the
    dark tokens, so it reads the same however the iPhone is set. */
 :root[data-theme="blue"] {
+  --gloss: none; --gloss-edge: none;
   color-scheme: dark;
   --bg: #050a24;
   --card: rgba(58, 86, 230, 0.16);
@@ -995,6 +1056,7 @@ html.locked #app { visibility: hidden; }
    uses mint — filled on what matters (the + button, the selected range, the
    main buttons), quiet everywhere else. A light (ivory) and a dark version. */
 :root[data-theme="gold"] {
+  --gloss: none; --gloss-edge: none;
   color-scheme: light;
   --bg: #f6f2ea;
   --card: #ffffff;
@@ -1030,6 +1092,7 @@ html.locked #app { visibility: hidden; }
   --shadow-thumb: 0 1px 3px rgba(90, 70, 20, 0.25);
 }
 :root[data-theme="gold-dark"] {
+  --gloss: none; --gloss-edge: none;
   color-scheme: dark;
   --bg: #0c0a06;
   --card: rgba(233, 196, 106, 0.06);

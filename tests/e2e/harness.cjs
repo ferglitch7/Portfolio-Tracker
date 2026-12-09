@@ -75,7 +75,7 @@ function answer(url) {
       const sym = { bitcoin: 'BTC-USD', ethereum: 'ETH-USD' }[u.searchParams.get('ids')];
       if (!sym) return json([]);
       const m = MARKET[sym];
-      return json([{ high_24h: m.now * 1.02, low_24h: m.open * 0.98, ath: m.now * 1.25, market_cap: m.now * 19.9e6 }]);
+      return json([{ high_24h: m.now * 1.02, low_24h: m.open * 0.98, ath: m.now * 1.25, ath_date: new Date(Date.now() - 100 * DAY).toISOString(), circulating_supply: 19.9e6, market_cap: m.now * 19.9e6 }]);
     }
     return json({ prices: [] });
   }
@@ -101,7 +101,12 @@ function answer(url) {
     }
     return json({ status: 'ok', values });
   }
-  if (h === 'api.alternative.me') return json({ data: [{ value: '72', value_classification: 'Greed', timestamp: String(Math.floor(Date.now() / 1000)) }] });
+  if (h === 'api.alternative.me') {
+    // Today 72 (Greed); yesterday 65, a week ago 40, a month ago 20.
+    const v = i => (i === 0 ? 72 : i === 1 ? 65 : i === 7 ? 40 : i === 30 ? 20 : 50);
+    const cls = n => (n < 25 ? 'Extreme Fear' : n < 47 ? 'Fear' : n < 55 ? 'Neutral' : n < 76 ? 'Greed' : 'Extreme Greed');
+    return json({ data: Array.from({ length: 31 }, (_, i) => ({ value: String(v(i)), value_classification: cls(v(i)), timestamp: String(Math.floor(Date.now() / 1000) - i * 86400) })) });
+  }
   if (h === 'open.er-api.com') return json({ result: 'success', rates: { USD: 1, EUR: 0.9, MXN: 18, CLP: 950, GBP: 0.78, JPY: 150 } });
   return { status: 404, body: '' }; // logos and anything else: no network
 }

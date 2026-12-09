@@ -22,14 +22,86 @@ import { loadStats } from './stats.js';
 
 // A context figure's value; Fear & Greed gets its number, its name and a small
 // red-to-green meter with a marker where today's reading sits.
+const FG_TONES = [[25, 'xfear'], [47, 'fear'], [55, 'neutral'], [76, 'greed'], [101, 'xgreed']];
+const fgTone = v => FG_TONES.find(([max]) => v < max)[1];
 function statValue(x) {
   if (!x.fg) return h('span.field-value', { text: x.value });
   const v = x.fg.value;
-  const tone = v < 25 ? 'xfear' : v < 47 ? 'fear' : v < 55 ? 'neutral' : v < 76 ? 'greed' : 'xgreed';
-  return h(`span.field-value.fg.${tone}`, { 'aria-label': `${v} de 100, ${x.fg.label}` },
+  return h(`span.field-value.fg.${fgTone(v)}`, { 'aria-label': `${v} de 100, ${x.fg.label}` },
     h('span.fg-meter', { 'aria-hidden': 'true' }, h('i', { style: { left: `${v}%` } })),
     h('b.fg-num', { text: String(v) }),
     h('span.fg-name', { text: x.fg.label }));
+}
+
+// Rows of context figures. Fear & Greed and Bitcoin's market cap open a panel
+// underneath when tapped (a gauge; the cap's high and world rank).
+function statRows(rows) {
+  return rows.flatMap(x => {
+    const panel = x.fg ? fgPanel(x.fg) : x.cap ? capPanel(x.cap) : null;
+    const field = h('div.field', null, h('span.field-label', { text: x.label }), statValue(x));
+    if (!panel) return [field];
+    field.classList.add('tap');
+    field.setAttribute('role', 'button'); field.setAttribute('aria-expanded', 'false'); field.tabIndex = 0;
+    field.append(h('span.field-chev', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' }));
+    panel.hidden = true;
+    const toggle = () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      field.setAttribute('aria-expanded', String(open));
+      field.classList.toggle('open', open);
+      haptic(6);
+      if (open && panel.play) panel.play();
+    };
+    field.addEventListener('click', toggle);
+    field.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    return [field, panel];
+  });
+}
+
+// Half-circle gauge in the index's five bands; the needle sweeps up from 0 and
+// the number counts up with it, like an odometer.
+const FG_BANDS = [[0, 24, 'xfear'], [25, 46, 'fear'], [47, 54, 'neutral'], [55, 75, 'greed'], [76, 100, 'xgreed']];
+function fgPanel(fg) {
+  const R = 80, C = 100, pt = v => { const t = Math.PI * (1 - v / 100); return `${(C + R * Math.cos(t)).toFixed(2)} ${(C - R * Math.sin(t)).toFixed(2)}`; };
+  const arcs = FG_BANDS.map(([a, b, tone]) => `<path class="fg-arc ${tone}" d="M ${pt(a === 0 ? 0 : a + 0.7)} A ${R} ${R} 0 0 1 ${pt(b === 100 ? 100 : b + 0.3)}"/>`).join('');
+  const svg = `<svg class="fg-gauge" viewBox="0 0 200 112" aria-hidden="true">${arcs}
+    <g class="fg-needle"><line x1="${C}" y1="${C}" x2="${C - 64}" y2="${C}"/><circle cx="${C}" cy="${C}" r="6"/></g></svg>`;
+  const num = h(`b.fg-big.${fgTone(fg.value)}`, { text: '0' });
+  const panel = h('div.stat-panel.fg-panel', null,
+    h('div.fg-dial', { html: svg }),
+    h('div.fg-read', null, num, h(`span.fg-word.${fgTone(fg.value)}`, { text: fg.label })),
+    h('div.fg-scale', { 'aria-hidden': 'true' }, h('span', { text: '0' }), h('span', { text: '100' })),
+    fg.past.length ? h('div.fg-past', null, ...fg.past.map(p => h('div.fg-past-item', null,
+      h('span.fg-past-ago', { text: p.ago }),
+      h(`b.${fgTone(p.value)}`, { text: String(p.value) }),
+      h('span.fg-past-name', { text: p.label })))) : null,
+    h('p.stat-src', { text: 'Fuente: alternative.me' }));
+  panel.play = () => {
+    const needle = panel.querySelector('.fg-needle');
+    needle.style.transition = 'none'; needle.style.transform = 'rotate(0deg)';
+    needle.getBoundingClientRect();
+    needle.style.transition = ''; needle.style.transform = `rotate(${fg.value * 1.8}deg)`;
+    const t0 = performance.now(), D = 1100;
+    const step = t => {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      num.textContent = String(Math.round(fg.value * e));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  return panel;
+}
+
+function capPanel(c) {
+  const line = (label, value, extra) => h('div.cap-line', null, h('span.cap-label', { text: label }), h('span.cap-value', null, value, extra || null));
+  return h('div.stat-panel.cap-panel', null,
+    c.ath ? line('Máximo de capitalización', h('b', { text: c.ath }), c.athDate ? h('small', { text: c.athDate }) : null) : null,
+    c.rank ? h('div.cap-rank', null,
+      h('div.cap-rank-num', null, h('small', { text: 'Puesto mundial' }), h('b', { text: `#${c.rank}` }), h('span', { text: 'entre todos los activos' })),
+      h('div.cap-near', null,
+        c.above ? h('div', null, h('small', { text: 'Por encima' }), h('span', { text: c.above.name }), h('b', { text: c.above.cap })) : null,
+        c.below ? h('div', null, h('small', { text: 'Por debajo' }), h('span', { text: c.below.name }), h('b', { text: c.below.cap })) : null)) : null,
+    c.rank ? h('p.stat-src', null, 'Ranking: companiesmarketcap.com', c.updated ? h('span', { text: ` · ${c.updated}` }) : null) : null);
 }
 import { startUpdates, APP_VERSION } from './update.js';
 import { showWhatsNew, showLatest } from './whatsnew.js';
@@ -941,7 +1013,7 @@ function openWatch(id) {
     const q = P.quoteOf(a);
     const rows = await loadStats(a, { price: q && q.p, rate: P.rate(ccy()), ccy: ccy(), finnhubKey: state.settings.finnhubKey, historyKey: state.settings.historyKey });
     if (!rows.length) return;
-    statsGroup.replaceChildren(...rows.map(x => h('div.field', null, h('span.field-label', { text: x.label }), statValue(x))));
+    statsGroup.replaceChildren(...statRows(rows));
     statsGroup.hidden = false;
   }
 
@@ -1663,7 +1735,7 @@ function openDetail(id, { edit = false } = {}) {
     const q = P.quoteOf(a);
     const rows = await loadStats(a, { price: q && q.p, rate: P.rate(ccy()), ccy: ccy(), finnhubKey: state.settings.finnhubKey, historyKey: state.settings.historyKey });
     if (!rows.length) return;
-    statsGroup.replaceChildren(...rows.map(x => fieldRow(x.label, statValue(x))));
+    statsGroup.replaceChildren(...statRows(rows));
     statsGroup.hidden = false;
   }
 

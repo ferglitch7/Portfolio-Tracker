@@ -27,6 +27,13 @@ const ICON = {
 /** Newest first. `tone` is a CSS colour variable for the icon. */
 export const NOTES = [
   {
+    version: '2.5',
+    items: [
+      { icon: 'chart', tone: '--k-crypto', title: 'Toca para ver más', text: 'En Bitcoin, miedo y codicia abre un medidor; la capitalización, su máximo y su puesto entre todos los activos.' },
+      { icon: 'sparkle', tone: '--tint', title: 'Oscuro más profundo', text: 'El tema oscuro ahora usa negro profundo con un brillo suave.' },
+    ],
+  },
+  {
     version: '2.4',
     items: [
       { icon: 'chart', tone: '--k-crypto', title: 'Miedo y codicia', text: 'En Bitcoin, junto a la capitalización: el ánimo del mercado crypto de hoy, de 0 (miedo extremo) a 100 (codicia extrema).' },
