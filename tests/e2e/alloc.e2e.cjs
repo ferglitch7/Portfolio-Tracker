@@ -28,6 +28,12 @@ test('three styles, each filters by class and shows the target', async () => {
   assert.equal(await p.$$eval('.ring-arc', e => e.length), 3);
   assert.equal(await p.$$eval('.ring-target', e => e.length), 3);
   assert.match(await p.textContent('#ring-value'), /^\$150/);
+  // A half ring: every arc (with its round caps) ends within the upper half of the circle.
+  const over = await p.$$eval('.ring-arc', arcs => arcs.map(a => { const r = +a.getAttribute('r'), w = +a.getAttribute('stroke-width');
+    const start = -parseFloat(a.style.strokeDashoffset), len = parseFloat(a.style.strokeDasharray);
+    return start - w / 2 >= -0.01 && start + len + w / 2 <= Math.PI * r + 0.01; }));
+  assert.deepEqual(over, [true, true, true], 'every arc stays on the arch');
+  assert.equal(await p.textContent('#ring-label'), 'total');
   assert.deepEqual(await filterBy('#alloc-legend .chip:has-text("Metales")'), ['Oro']);
 
   await choose('Lista');

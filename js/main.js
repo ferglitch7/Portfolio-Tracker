@@ -352,7 +352,7 @@ function renderHome() {
 
 // The split by class, in the style chosen in Ajustes (settings.alloc):
 //   'bar'   a thin stacked bar with the legend below (the default)
-//   'ring'  a ring with the total in the middle, the legend beside it
+//   'ring'  a half ring (an arch) with the total under it, the legend beside it
 //   'rows'  one row per class: name, amount, %, its own bar
 // In all three, tapping a class shows only its assets, and a target (if set)
 // shows next to the real split.
@@ -367,14 +367,20 @@ function svgNode(tag, attrs) {
 }
 
 // Lay arcs around a circle: [{ key, share }] → dash settings with a small gap.
-function arcsFor(list, r, stroke, gapPx) {
+// span is the part of the circle used: 1 for a full ring, 0.5 for an arch.
+function arcsFor(list, r, stroke, gapPx, span = 1) {
   const C = 2 * Math.PI * r;
+  const L = C * span;
   const many = list.filter(x => x.share > 0).length > 1;
   let at = 0;
   return list.map(x => {
-    const len = C * x.share;
-    const visible = many ? Math.max(0.01, len - gapPx - stroke) : C;
-    const out = { key: x.key, dash: `${visible} ${C}`, offset: -(at + (many ? (gapPx + stroke) / 2 : 0)) };
+    const len = L * x.share;
+    const visible = many ? Math.max(0.01, len - gapPx - stroke) : Math.max(0.01, L - (span < 1 ? stroke : 0));
+    let start = at + (many || span < 1 ? (many ? gapPx + stroke : stroke) / 2 : 0);
+    // On an arch, a slice too small for its round caps becomes a dot: centre
+    // it on its slice and keep it from running past either end.
+    if (span < 1) start = Math.min(Math.max(at + len / 2 - visible / 2, start, stroke / 2), L - stroke / 2 - visible);
+    const out = { key: x.key, dash: `${visible} ${C}`, offset: -start };
     at += len;
     return out;
   });
@@ -467,14 +473,14 @@ function paintRing(rows, t, v) {
     glow.append(svgNode('feGaussianBlur', { stdDeviation: '4' }));
     defs.append(glow);
     svg.append(defs);
-    svg.append(svgNode('g', { class: 'ring-glows', filter: 'url(#ring-glow)', transform: `rotate(-90 ${RING.c} ${RING.c})` }));
-    svg.append(svgNode('g', { class: 'ring-arcs', transform: `rotate(-90 ${RING.c} ${RING.c})` }));
-    svg.append(svgNode('g', { class: 'ring-targets', transform: `rotate(-90 ${RING.c} ${RING.c})` }));
+    svg.append(svgNode('g', { class: 'ring-glows', filter: 'url(#ring-glow)', transform: `rotate(180 ${RING.c} ${RING.c})` }));
+    svg.append(svgNode('g', { class: 'ring-arcs', transform: `rotate(180 ${RING.c} ${RING.c})` }));
+    svg.append(svgNode('g', { class: 'ring-targets', transform: `rotate(180 ${RING.c} ${RING.c})` }));
   }
   const glowsG = svg.children[1], arcsG = svg.children[2], targetsG = svg.children[3];
   const live = new Set();
   const held = rows.filter(x => x.value > 0);
-  for (const { key, dash, offset } of arcsFor(held.map(x => ({ key: x.kind, share: x.share })), RING.r, RING.stroke, 2.5)) {
+  for (const { key, dash, offset } of arcsFor(held.map(x => ({ key: x.kind, share: x.share })), RING.r, RING.stroke, 2.5, 0.5)) {
     let arc = ringArcs.get(key);
     if (!arc) {
       arc = svgNode('circle', { class: 'ring-arc', cx: RING.c, cy: RING.c, r: RING.r, 'stroke-width': RING.stroke, stroke: KINDS[key].color });
@@ -496,7 +502,7 @@ function paintRing(rows, t, v) {
 
   const tlist = t ? rows.filter(x => x.target > 0).map(x => ({ key: x.kind, share: x.target })) : [];
   const tlive = new Set();
-  for (const { key, dash, offset } of arcsFor(tlist, RING.tr, RING.tstroke, 2.5)) {
+  for (const { key, dash, offset } of arcsFor(tlist, RING.tr, RING.tstroke, 2.5, 0.5)) {
     let arc = ringTargets.get(key);
     if (!arc) {
       arc = svgNode('circle', { class: 'ring-target', cx: RING.c, cy: RING.c, r: RING.tr, 'stroke-width': RING.tstroke, stroke: KINDS[key].color });
@@ -511,9 +517,8 @@ function paintRing(rows, t, v) {
 
   // Middle of the ring: the total, or the class being looked at.
   const sel = filter && rows.find(x => x.kind === filter);
-  const n = held.length;
   $('ring-value').textContent = state.settings.hidden ? '•••' : F.compactMoney(sel ? sel.value : v.total, ccy(), 1);
-  $('ring-label').textContent = sel ? KINDS[sel.kind].label : n === 1 ? '1 clase' : `${n} clases`;
+  $('ring-label').textContent = sel ? KINDS[sel.kind].label : 'total';
   $('alloc-ring').classList.toggle('filtered', !!filter);
 }
 

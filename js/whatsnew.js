@@ -27,6 +27,12 @@ const ICON = {
 /** Newest first. `tone` is a CSS colour variable for the icon. */
 export const NOTES = [
   {
+    version: '2.7',
+    items: [
+      { icon: 'ring', tone: '--tint', title: 'Medio anillo y colores vivos', text: 'El anillo ahora es un arco con el total debajo, y cada clase tiene un color más vivo. El efectivo, en verde.' },
+    ],
+  },
+  {
     version: '2.6',
     items: [
       { icon: 'list', tone: '--tint', title: 'Inicio más compacto', text: 'El anillo ocupa la mitad y el aviso de copia pasó a Ajustes: un punto en el engranaje te avisa.' },
