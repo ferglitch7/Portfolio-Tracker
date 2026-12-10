@@ -5,7 +5,7 @@ import {
   setSetting, replaceAll, exportData, exportObject, getHolding, enterDemo, exitDemo, isDemo, setTrades,
   accrueInterest, setApy, canWatch, isWatched, watchAsset, unwatchAsset, rewatch,
 } from './store.js';
-import { replay, sorted, openingOf, canTrade, canIncome, hasHistory, heldAt, consistent, newId, INCOME, incomeOf, incomeSince, addMonth, monthlyRate } from './trades.js';
+import { replay, sorted, openingOf, absorb, canTrade, canIncome, hasHistory, heldAt, consistent, newId, INCOME, incomeOf, incomeSince, addMonth, monthlyRate } from './trades.js';
 import * as P from './prices.js';
 import * as H from './history.js';
 import * as F from './format.js';
@@ -1320,6 +1320,13 @@ function tradeView(sheet, id, trade, { side: side0 = 'buy' } = {}) {
   const priceSuffix = h('span.field-suffix');
   const priceRow = h('label.field', null, h('span.field-label', { text: 'Precio' }), priceInput, priceSuffix);
   const titleFor = () => (trade ? (opening ? tradeLabel(a, trade) : 'Operación') : side === 'income' ? INCOME[a.kind] : 'Nueva operación');
+  // A buy from before that the starting position already includes: it goes
+  // into the history and the starting position shrinks, the total stays.
+  const startQty = (openingOf(a).find(x => x.opening) || {}).qty || 0;
+  let counted = false;
+  const canCount = () => !trade && !isCash && side === 'buy' && startQty > 0;
+  const countedSwitch = toggle(false, on => { counted = on; refresh(); }, 'Ya la tenía contada');
+  const countedRow = h('div.field', null, h('span.field-label', { text: 'Ya la tenía contada' }), h('span.field-value'), countedSwitch.el);
 
   const livePrice = () => { const q = P.quoteOf(a); return q ? q.p : null; };
   if (trade) {
@@ -1356,6 +1363,7 @@ function tradeView(sheet, id, trade, { side: side0 = 'buy' } = {}) {
       next = { ...base, qty: n / per, price: hasPrice ? (pv / r()) * per : null };
     }
     const list = openingOf(getHolding(id)).filter(x => x.id !== next.id);
+    if (counted && canCount()) { const merged = absorb(list, next); return merged ? { next, list: merged } : { next, list: null }; }
     return { next, list: [...list, next] };
   }
 
@@ -1370,9 +1378,13 @@ function tradeView(sheet, id, trade, { side: side0 = 'buy' } = {}) {
     valueEl.textContent = !(n > 0) ? ''
       : side === 'income' ? (dividend() ? '' : p || pv ? 'Vale ' + F.money(isCash ? n * p * r() : n * pv, ccy()) : '')
       : !showPrice() ? '' : pv > 0 ? (side === 'sell' ? 'Recibes ' : 'Pagas ') + F.money(n * pv, ccy()) : '';
+    countedRow.hidden = !canCount();
     const d = draft();
     let ok = !!d, msg = '';
-    if (d && !consistent(d.list)) {
+    if (d && !d.list) {
+      ok = false;
+      msg = `Tu posición inicial es de ${F.qty(startQty * per)} ${unitLabel()}: no puede incluir más.`;
+    } else if (d && !consistent(d.list)) {
       ok = false;
       const can = heldAt(openingOf(getHolding(id)), d.next.t, d.next.id) * per;
       msg = side === 'sell' ? `En esa fecha tenías ${F.qty(can)} ${unitLabel()}.` : 'Con este cambio una venta quedaría sin unidades.';
@@ -1382,6 +1394,8 @@ function tradeView(sheet, id, trade, { side: side0 = 'buy' } = {}) {
         const g = (d.next.price - before.cost) * d.next.qty * r();
         msg = `Ganancia de esta venta: ${F.signedMoney(g, ccy())}`;
       }
+    } else if (d && counted && canCount()) {
+      msg = 'Se anota en el historial y se resta de la posición inicial: tu cantidad no cambia.';
     } else if (d && side === 'income') {
       msg = a.kind === 'crypto' ? 'Las unidades se suman a tu posición con su valor de ese día.'
         : isCash ? 'Se suma a tu saldo.' : 'No cambia tu cantidad de acciones.';
@@ -1393,7 +1407,7 @@ function tradeView(sheet, id, trade, { side: side0 = 'buy' } = {}) {
 
   function save() {
     const d = draft();
-    if (!d || !consistent(d.list)) return;
+    if (!d || !d.list || !consistent(d.list)) return;
     haptic(10);
     setTrades(id, d.list);
     sheet.pop();
@@ -1427,7 +1441,8 @@ function tradeView(sheet, id, trade, { side: side0 = 'buy' } = {}) {
       h('div.amt-top', null, logo(a), h('div.amt-name', { text: a.name }), priceEl),
       h('div.amt-entry', null, h('div.amt-line', null, qtyInput, unitEl), valueEl),
       h('div.group', null, priceRow,
-        opening ? null : h('label.field.date-field', null, h('span.field-label', { text: 'Fecha' }), dateShown, dateInput)),
+        opening ? null : h('label.field.date-field', null, h('span.field-label', { text: 'Fecha' }), dateShown, dateInput),
+        trade ? null : countedRow),
       hint,
       opening ? h('p.hint', { text: 'Lo que ya tenías antes de registrar movimientos.', style: { textAlign: 'center' } }) : null,
       remove ? h('div.detail-actions', null, remove) : null,

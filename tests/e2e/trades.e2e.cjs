@@ -165,3 +165,28 @@ test('savings interest: set a rate, credited monthly, shown as income', async ()
   assert.deepEqual(h.errors, []);
   await h.close();
 });
+
+test('a buy already counted keeps the quantity and shrinks the starting position', async () => {
+  const h = await phone(env, { seed: { holdings: [BTC], settings: {} } });
+  const { p } = h;
+  await h.wait(2500);
+  await p.tap('.row:has-text("Bitcoin") .row-main'); await h.wait(1500);
+  await p.tap('.op-add:has-text("Registrar compra")'); await h.wait(900);
+  const row = '.sheet-view:last-child .field:has-text("Ya la tenía contada")';
+  assert.ok(await p.isVisible(row), 'offered on a buy');
+  await p.tap('.sheet-view:last-child .seg button:has-text("Venta")'); await h.wait(200);
+  assert.equal(await p.isVisible(row), false, 'not on a sale');
+  await p.tap('.sheet-view:last-child .seg button:has-text("Compra")'); await h.wait(200);
+  await p.fill('#tr-qty', '1,5'); await p.fill('#tr-price', '30.000');
+  await p.tap(row + ' .switch'); await h.wait(200);
+  assert.ok(await p.isDisabled('.sheet-foot .btn-primary'), 'more than the start holds');
+  assert.match(await p.textContent('.sheet-view:last-child p.hint'), /posición inicial es de 1 BTC/);
+  await p.fill('#tr-qty', '0,25'); await h.wait(200);
+  assert.match(await p.textContent('.sheet-view:last-child p.hint'), /no cambia/);
+  await p.tap('.sheet-foot .btn-primary'); await h.wait(900);
+  assert.equal(await field(p, 'Cantidad'), '1 BTC');
+  // (0,75 × 50.000 + 0,25 × 30.000) / 1 = 45.000
+  assert.equal(await field(p, 'Costo promedio'), '$45.000,00');
+  assert.deepEqual(await ops(p), ['Compra +0,25 BTC $30.000,00', 'Posición inicial +0,75 BTC $50.000,00']);
+  assert.deepEqual(h.errors, []);
+});

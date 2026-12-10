@@ -67,6 +67,20 @@ export function openingOf(holding) {
   return holding.qty > 0 ? [{ id: newId(), t: holding.added || null, side: 'buy', qty: holding.qty, price: holding.cost ?? null, opening: true }] : [];
 }
 
+/**
+ * Record a buy that was already counted in the starting position: the buy goes
+ * into the history and the opening entry shrinks by the same units, so the
+ * total stays put. null when there is no opening entry big enough.
+ */
+export function absorb(trades, buy) {
+  const list = trades || [];
+  const open = list.find(x => x.opening);
+  if (!open || buy.side !== 'buy' || !(buy.qty > 0) || buy.qty > open.qty + 1e-9) return null;
+  const left = clean(open.qty - buy.qty);
+  const rest = list.filter(x => x !== open && x.id !== buy.id);
+  return [...(left > EPS ? [{ ...open, qty: left }] : []), ...rest, buy];
+}
+
 /** Units that can be sold at time t (trades after t are ignored). */
 export function heldAt(trades, t, skipId) {
   return replay((trades || []).filter(x => x.id !== skipId && (x.opening || !t || (x.t || 0) <= t))).qty;

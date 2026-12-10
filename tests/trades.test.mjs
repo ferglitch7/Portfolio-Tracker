@@ -115,3 +115,18 @@ test('savings interest is credited monthly and compounds to the APY', () => {
   assert.ok(Math.abs(bal - 10450) < 0.1, `after a year: ${bal}`);
   assert.equal(accrue({ ...h, apy: 0 }, now, 1), null);
 });
+
+test('a buy already counted moves out of the starting position; the total stays', async () => {
+  const { absorb } = await import('../js/trades.js');
+  const open = { id: 'o', t: null, side: 'buy', qty: 1, price: 50000, opening: true };
+  const out = absorb([open], b(5, 0.3, 40000));
+  assert.equal(replay(out).qty, 1);
+  assert.equal(out.find(x => x.opening).qty, 0.7);
+  assert.equal(out.find(x => x.opening).price, 50000);
+  assert.equal(replay(out).cost, 47000);
+  const all = absorb([open], b(6, 1, 40000));
+  assert.equal(all.some(x => x.opening), false, 'the whole start explained: the opening entry goes');
+  assert.equal(replay(all).qty, 1);
+  assert.equal(absorb([open], b(7, 1.2, 40000)), null, 'cannot take more than the start holds');
+  assert.equal(absorb([b(1, 1, 10)], b(8, 0.5, 10)), null, 'no starting position');
+});
