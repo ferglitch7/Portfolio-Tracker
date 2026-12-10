@@ -88,7 +88,7 @@ const EN = new Map(Object.entries({
   'Otro activo': 'Other asset', 'Inmueble, fondo, negocio…': 'Property, fund, business…', 'Valor': 'Value', 'Opcional': 'Optional',
   'Departamento, fondo…': 'Apartment, fund…', 'Valor que tú defines': 'A value you set', 'Cargando precio…': 'Loading price…',
   'Costo': 'Cost', 'Costo promedio': 'Average cost', 'Solo seguir, sin comprar': 'Just follow, don’t buy',
-  'Saldo inicial': 'Opening balance', 'Posición inicial': 'Opening position', 'Ya la tenía contada': 'Already counted', 'Se anota en el historial y se resta de la posición inicial: tu cantidad no cambia.': 'It goes into the history and comes off the opening position: your quantity stays the same.', 'Ingreso': 'Income', 'Depósito': 'Deposit',
+  'Saldo inicial': 'Opening balance', 'Posición inicial': 'Opening position', 'Ya la tenía contada': 'Already counted', 'Compras que ya contabas': 'Buys you already counted', 'Al registrar una compra, activa «Ya la tenía contada»: entra al historial y tu cantidad no cambia.': 'When recording a buy, turn on “Already counted”: it goes into the history and your quantity stays the same.', 'Se anota en el historial y se resta de la posición inicial: tu cantidad no cambia.': 'It goes into the history and comes off the opening position: your quantity stays the same.', 'Ingreso': 'Income', 'Depósito': 'Deposit',
   'Venta': 'Sale', 'Compra': 'Buy', 'Registrar': 'Record', 'Precio': 'Price', 'Operación': 'Trade', 'Nueva operación': 'New trade',
   'Con este cambio una venta quedaría sin unidades.': 'With this change a sale would have nothing to sell.',
   'Las unidades se suman a tu posición con su valor de ese día.': 'The units join your position at their value that day.',
