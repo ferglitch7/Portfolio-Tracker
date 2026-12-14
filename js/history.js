@@ -232,8 +232,17 @@ function request(a, s, range, key, priority) {
   return job;
 }
 
-function present(a, s, hit) {
-  if (!hit) return null;
+// Coinbase and CoinGecko trade around the clock, so their series should reach
+// the present. One that stops well short of it (an old copy whose refresh has
+// not landed yet) would hold the asset at an old price and the chart would end
+// in a cliff down (or up) to the live balance: better no history than that.
+function tooOld(s, range, pts) {
+  if (s.type !== 'cb' && s.type !== 'cg') return false;
+  return Date.now() - pts[pts.length - 1][0] > Math.max(3 * HOUR, RANGES[range].span * 0.1);
+}
+
+function present(a, s, hit, range) {
+  if (!hit || tooOld(s, range, hit.pts)) return null;
   if (!s.proxy) return { pts: hit.pts, approx: false };
   // Rescale the stand-in so its last value equals the metal's live spot price.
   const live = livePrice(a), last = hit.pts[hit.pts.length - 1][1];
@@ -262,16 +271,16 @@ export function peek(a, range) {
   const x = resolve(a, range);
   if (!x) return null;
   if (x.stale) request(a, x.s, range, x.key, 1);
-  return present(a, x.s, x.hit);
+  return present(a, x.s, x.hit, range);
 }
 
 /** Like peek(), but waits for the data (the asset detail screen). */
 export async function load(a, range) {
   const x = resolve(a, range);
   if (!x) return null;
-  if (x.hit && !x.stale) return present(a, x.s, x.hit);
+  if (x.hit && !x.stale) return present(a, x.s, x.hit, range);
   const got = await request(a, x.s, range, x.key, 0);
-  return present(a, x.s, got || x.hit);
+  return present(a, x.s, got || x.hit, range);
 }
 
 /**
@@ -285,7 +294,7 @@ export function ref24(a) {
   if (x.stale) request(a, x.s, '1D', x.key, 1);
   const target = Date.now() - DAY, pts = x.hit.pts;
   // The series must reach back to about a day ago and not be days out of date.
-  if (pts[0][0] > target + 2 * HOUR || Date.now() - pts[pts.length - 1][0] > 4 * DAY) return null;
+  if (pts[0][0] > target + 2 * HOUR || tooOld(x.s, '1D', pts) || Date.now() - pts[pts.length - 1][0] > 4 * DAY) return null;
   let p = pts[0][1];
   for (const pt of pts) { if (pt[0] <= target) p = pt[1]; else break; }
   if (!x.s.proxy) return p;
