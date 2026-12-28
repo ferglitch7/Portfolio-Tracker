@@ -89,3 +89,27 @@ test('empty portfolio: one centred column on the open screen', async () => {
   assert.equal(await overflow(h.p), 0);
   await h.close();
 });
+
+test('closed and installed: nothing to tap or read sits under the camera, clock and battery', async () => {
+  const h = await phone(env, { seed: seed(), size: [466, 678], extra: () => {
+    Object.defineProperty(navigator, 'standalone', { get: () => true });
+    Object.defineProperty(screen, 'width', { get: () => 466 }); Object.defineProperty(screen, 'height', { get: () => 678 });
+  } });
+  const { p } = h; await h.wait(2000);
+  // Whatever overlaps the strip (right 84 px, down to 152) among these is a fault.
+  const under = sel => p.$$eval(sel, els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > 466 - 84 && r.top < 152 && r.bottom > 0; }).map(e => e.id || e.className));
+  assert.deepEqual(await under('#btn-add, #btn-settings, #balance, #change, #pchart'), []);
+  assert.equal(Math.round((await box(p, '#list')).r), 450, 'the list keeps the full width');
+  await p.tap('#btn-add'); await h.wait(900);
+  assert.deepEqual(await under('.sheet button, .sheet input'), [], 'add sheet');
+  await p.keyboard.press('Escape'); await h.wait(900);
+  await p.tap('.row:has-text("Bitcoin") .row-main'); await h.wait(1200);
+  assert.deepEqual(await under('.sheet button, .sheet .chart'), [], 'detail');
+  await p.tap('.sheet .close'); await h.wait(900);
+  assert.equal(await h.sheets(), 0);
+  // Opened, the strip is gone and so is the space kept for it.
+  await p.setViewportSize({ width: 951, height: 669 }); await h.wait(700);
+  assert.equal(await p.evaluate(() => document.documentElement.style.getPropertyValue('--safe-r')), '');
+  assert.deepEqual(h.errors, []);
+  await h.close();
+});

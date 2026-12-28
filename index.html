@@ -187,6 +187,20 @@
 <script>
   (function () {
     var app = document.getElementById('app');
+    var root = document.documentElement;
+    // iPhone Duo closed: camera, clock and battery sit in a strip on the right,
+    // over the app. iOS should report it as the right safe area; when it says
+    // nothing, the width measured on the phone is used.
+    function strip() {
+      root.classList.add('installed');
+      root.style.removeProperty('--safe-r');
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;visibility:hidden;padding-right:env(safe-area-inset-right,0px)';
+      document.body.appendChild(probe);
+      var told = parseFloat(getComputedStyle(probe).paddingRight) || 0;
+      probe.remove();
+      if (!told && innerWidth === 466 && innerHeight <= 678 && innerHeight > 466) root.style.setProperty('--safe-r', '84px');
+    }
     function fit() {
       var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
       if (!standalone) { app.style.height = ''; app.style.bottom = ''; return; }
@@ -200,6 +214,7 @@
       var fill = Math.abs(innerWidth - wide) < 2 && gap > 0 && gap <= 120;
       app.style.bottom = fill ? 'auto' : '';
       app.style.height = fill ? full + 'px' : '';
+      strip();
     }
     fit();
     addEventListener('resize', function () { fit(); setTimeout(fit, 350); }); // folding settles in steps
