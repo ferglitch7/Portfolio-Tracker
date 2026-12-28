@@ -27,6 +27,13 @@ const ICON = {
 /** Newest first. `tone` is a CSS colour variable for the icon. */
 export const NOTES = [
   {
+    version: '3.0',
+    items: [
+      { icon: 'sparkle', tone: '--tint', title: 'Lista para iPhone Duo', text: 'Abierto, dos paneles a cada lado del pliegue. Cerrado, nada queda bajo la cámara y la hora.' },
+      { icon: 'chart', tone: '--tint', title: 'Gráfico corregido', text: 'Un historial viejo ya no dibuja una caída falsa al final del día.' },
+    ],
+  },
+  {
     version: '2.9',
     items: [
       { icon: 'list', tone: '--tint', title: 'Compras que ya contabas', text: 'Al registrar una compra, activa «Ya la tenía contada»: entra al historial y tu cantidad no cambia.' },
