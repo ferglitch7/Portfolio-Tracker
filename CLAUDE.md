@@ -41,6 +41,10 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
 - Fechas siempre **MM/DD/YYYY**. Números: ajuste del usuario (1.234,50 o 1,234.50).
 - Temas: Auto, Claro, Oscuro y Azul (`data-theme` en `<html>`). El diseño
   anterior al tema Azul es el commit `f3774b3` (versión 1.7).
+- Tamaños de pantalla (final de `styles.css`): se decide por el espacio, nunca por el
+  modelo. iPhone Duo: cerrado 466×678 (Safari 382), abierto 669×951 y 951×669. Con dos
+  paneles, `.pane-a` y `.pane-b` quedan a cada lado del pliegue y las hojas usan la mitad
+  derecha. Prueba: `tests/e2e/duo.e2e.cjs`.
 - Distribución: Barra (por defecto), Anillo o Lista (Ajustes).
 - Pruebas de navegador con mercado simulado: `tests/e2e/harness.cjs`.
 

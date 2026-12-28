@@ -2087,6 +2087,10 @@ $('empty-logos').append(logo(CRYPTO[0]), logo(METALS[0]), logo(STOCKS[0]), logo(
   });
 }
 
+// Folded, unfolded or turned: what is measured (trend lines, amount column) again.
+let resizeTimer = 0;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderHome, 120); });
+
 // Compact bar + pull to refresh (iOS reports a negative scrollTop while bouncing).
 const scroller = $('scroll'), nav = $('nav'), ptr = $('ptr');
 let refreshing = false;

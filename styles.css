@@ -39,6 +39,8 @@
   --ease-spring: cubic-bezier(0.3, 1.35, 0.45, 1);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
   --logo: 41px;
 }
 
@@ -151,7 +153,7 @@ svg { display: block; }
   overflow-y: auto; overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  padding: calc(var(--safe-t) + 10px) 0 calc(var(--safe-b) + 40px);
+  padding: calc(var(--safe-t) + 10px) var(--safe-r) calc(var(--safe-b) + 40px) var(--safe-l);
 }
 .shell {
   width: 100%; max-width: 560px; margin: 0 auto;
@@ -1173,3 +1175,79 @@ html.locked #app { visibility: hidden; }
   background: color-mix(in srgb, #ff9f0a 12%, transparent); font-size: 12px; color: var(--label-2); }
 .backup-due span { flex: 1; min-width: 0; }
 .backup-due button { flex: none; height: 28px; padding: 0 12px; border-radius: 14px; background: #ff9f0a; color: #000; font-size: 12px; font-weight: 600; }
+
+/* ---- screen sizes: iPhone Duo (and anything else that is not a plain phone) ----
+   Decided by the space there is, never by device name:
+     closed, 466 x 678     one column, a little tighter so the assets show
+     open upright, 669 x 951   one wide column, balance beside the split
+     open sideways, 951 x 669  two panes with the fold in the gap between them  */
+.pane { display: contents; }
+
+@media (max-width: 599px) and (max-height: 720px) {
+  .shell { gap: 14px; }
+  .chart.pchart { height: 124px; }
+  .balance { font-size: 46px; }
+  .row-main { min-height: 60px; padding-top: 9px; padding-bottom: 9px; }
+}
+
+@media (max-width: 400px) {
+  .row-main { gap: 9px; }
+  .row .spark { width: 42px; }
+}
+
+@media (min-width: 600px) {
+  .shell { max-width: 760px; padding: 0 24px; }
+  .chart.pchart { height: 230px; margin: 0 -24px; }
+}
+
+@media (min-width: 600px) and (max-width: 839px) and (orientation: portrait) {
+  .shell:has(> .pane-a > .alloc:not([hidden])) .pane-a {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 24px; align-items: center;
+  }
+  .pane-a > :is(.top, .home-chart, .notice) { grid-column: 1 / -1; }
+  .pane-a > .alloc { grid-row: 2; grid-column: 2; }
+}
+
+@media (min-width: 840px), (min-width: 640px) and (orientation: landscape) {
+  .scroll { container-type: size; }
+  .shell { max-width: 1240px; }
+  .shell:not(:has(> .empty:not([hidden]))) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 40px; align-items: start;
+  }
+  .shell > :is(.empty, .demo-bar) { grid-column: 1 / -1; }
+  .pane { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .chart.pchart { height: 180px; margin: 0; }
+
+  /* A sheet fills the right-hand half: it never crosses the fold, and the
+     balance and chart stay in view on the left. */
+  .sheet-layer { justify-content: flex-end; align-items: flex-end; }
+  .sheet {
+    width: calc(50% - 12px); max-width: 620px; max-height: none; margin-right: calc(var(--safe-r) + 4px);
+    height: calc(100% - var(--safe-t) - 8px); border-radius: 26px 26px 0 0;
+  }
+  .sheet-stack { border-radius: 0; }
+  .sheet-backdrop { background: rgba(0, 0, 0, 0.28); }
+}
+
+/* Two narrow panes (closed, on its side): names and prices before trend lines. */
+@media (min-width: 640px) and (max-width: 759px) and (orientation: landscape) {
+  .shell { padding: 0 16px; }
+  .shell:not(:has(> .empty:not([hidden]))) { column-gap: 28px; }
+  .row-main { padding-left: 12px; padding-right: 12px; gap: 9px; }
+  .row .spark { display: none; }
+  .perf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart.pchart { height: 130px; }
+}
+
+/* Tall enough to keep the summary still while the assets scroll. */
+@media (min-width: 840px) and (min-height: 560px), (min-width: 640px) and (min-height: 560px) and (orientation: landscape) {
+  .shell:not(:has(> .empty:not([hidden]))) .pane-a {
+    position: sticky; top: 0; height: 100cqh; /* measured inside the scroller's own padding */
+    overflow-y: auto; scrollbar-width: none;
+  }
+  .pane-a > * { flex: none; }
+  .pane-a > .home-chart { flex: 1 0 auto; }
+  .chart.pchart { flex: 1 0 150px; height: auto; max-height: 320px; }
+  .nav { height: var(--safe-t); border: 0; }
+  .nav-title { display: none; }
+}

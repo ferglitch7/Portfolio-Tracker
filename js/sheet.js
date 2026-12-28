@@ -57,6 +57,7 @@ export function openSheet(root, { onClose } = {}) {
     closed = true;
     if (current === api) current = null;
     removeEventListener('keydown', onKey);
+    removeEventListener('resize', onResize);
     if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
     const finish = () => {
       views.splice(0).forEach(v => v.onRemove && v.onRemove());
@@ -66,6 +67,7 @@ export function openSheet(root, { onClose } = {}) {
     };
     if (instant) { if (anim) anim.stop(); finish(); return; }
     wrap.classList.add('closing');
+    H = panel.offsetHeight;
     settle(H, velocity, finish);
   }
 
@@ -151,6 +153,7 @@ export function openSheet(root, { onClose } = {}) {
       return !sc || sc.scrollTop <= 0;
     },
     onStart: () => {
+      H = panel.offsetHeight; // the screen may have been folded or turned since
       if (anim) anim.stop();
       if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
     },
@@ -163,6 +166,13 @@ export function openSheet(root, { onClose } = {}) {
   backdrop.addEventListener('click', () => close());
   const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); views.length > 1 ? pop() : close(); } };
   addEventListener('keydown', onKey);
+  // Folded, unfolded or turned with the sheet open: same sheet, new layout.
+  const onResize = () => {
+    H = panel.offsetHeight;
+    if (!narrow()) { page.style.transform = ''; page.style.borderRadius = ''; } else if (!closed) apply(y);
+    panel.querySelectorAll('.amt-input').forEach(el => el.dispatchEvent(new Event('input')));
+  };
+  addEventListener('resize', onResize);
 
   const api = { push, pop, close, panel, get depth() { return views.length; } };
   current = api;

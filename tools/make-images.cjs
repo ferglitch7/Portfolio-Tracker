@@ -24,8 +24,11 @@ const icon = pad => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 51
 // Portrait sizes in CSS pixels and their pixel ratio.
 const PHONES = [
   [440, 956, 3], [430, 932, 3], [428, 926, 3], [420, 912, 3], [414, 896, 3], [414, 896, 2],
+  [669, 951, 3], [466, 678, 3], // iPhone Duo: open and closed
   [402, 874, 3], [393, 852, 3], [390, 844, 3], [375, 812, 3], [375, 667, 2],
 ];
+// Screens also used on their side (iPhone Duo open). iOS keeps device-width in portrait.
+const LANDSCAPE = new Set(['669x951']);
 const THEMES = { light: { bg: '#f2f2f7', ink: '#0b0b0d' }, dark: { bg: '#000000', ink: '#f5f5f7' } };
 
 (async () => {
@@ -45,11 +48,14 @@ const THEMES = { light: { bg: '#f2f2f7', ink: '#0b0b0d' }, dark: { bg: '#000000'
   fs.mkdirSync(path.join(root, 'splash'), { recursive: true });
   const links = [];
   for (const [w, h, dpr] of PHONES) {
-    for (const [theme, c] of Object.entries(THEMES)) {
-      const file = `splash/${w}x${h}-${dpr}x-${theme}.png`;
-      await shoot(file, w, h, dpr, `<div style="width:${w}px;height:${h}px;background:${c.bg};display:grid;place-items:center">
+    for (const side of LANDSCAPE.has(`${w}x${h}`) ? ['portrait', 'landscape'] : ['portrait']) {
+      const [W, H] = side === 'portrait' ? [w, h] : [h, w];
+      for (const [theme, c] of Object.entries(THEMES)) {
+        const file = `splash/${W}x${H}-${dpr}x-${theme}.png`;
+        await shoot(file, W, H, dpr, `<div style="width:${W}px;height:${H}px;background:${c.bg};display:grid;place-items:center">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="84" height="84">${mark(c.ink)}</svg></div>`);
-      links.push(`<link rel="apple-touch-startup-image" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${dpr}) and (orientation: portrait) and (prefers-color-scheme: ${theme})" href="${file}">`);
+        links.push(`<link rel="apple-touch-startup-image" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${dpr}) and (orientation: ${side}) and (prefers-color-scheme: ${theme})" href="${file}">`);
+      }
     }
   }
   await browser.close();

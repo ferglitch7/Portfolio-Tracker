@@ -39,6 +39,12 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash/414x896-3x-dark.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash/414x896-2x-light.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash/414x896-2x-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width: 669px) and (device-height: 951px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash/669x951-3x-light.png">
+<link rel="apple-touch-startup-image" media="(device-width: 669px) and (device-height: 951px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash/669x951-3x-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width: 669px) and (device-height: 951px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape) and (prefers-color-scheme: light)" href="splash/951x669-3x-light.png">
+<link rel="apple-touch-startup-image" media="(device-width: 669px) and (device-height: 951px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape) and (prefers-color-scheme: dark)" href="splash/951x669-3x-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width: 466px) and (device-height: 678px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash/466x678-3x-light.png">
+<link rel="apple-touch-startup-image" media="(device-width: 466px) and (device-height: 678px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash/466x678-3x-dark.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash/402x874-3x-light.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash/402x874-3x-dark.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash/393x852-3x-light.png">
@@ -96,6 +102,9 @@
       <div class="ptr" id="ptr" aria-hidden="true"><span class="spinner"></span></div>
 
       <div class="shell">
+        <!-- Two groups: stacked on a narrow screen, side by side on a wide one
+             (iPhone Duo open), with the fold in the gap between them. -->
+        <div class="pane pane-a">
         <header class="top">
           <h1 class="brand"><svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1d20"/><stop offset="1" stop-color="#060607"/></linearGradient></defs><rect width="512" height="512" fill="url(#bm)"/><g fill="none" stroke-width="46" stroke-linecap="round" transform="rotate(-90 256 256)"><circle cx="256" cy="256" r="118" stroke="#34d27b" stroke-dasharray="313.5 9999" stroke-dashoffset="-36"/><circle cx="256" cy="256" r="118" stroke="#f5f5f7" stroke-dasharray="150.4 9999" stroke-dashoffset="-421.5"/><circle cx="256" cy="256" r="118" stroke="#77777d" stroke-dasharray="61.5 9999" stroke-dashoffset="-644"/></g></svg>Portfolio <span class="live" id="live" title=""></span></h1>
           <div class="top-actions">
@@ -134,7 +143,9 @@
         </section>
 
         <div class="notice" id="notice" hidden></div>
+        </div>
 
+        <div class="pane pane-b">
         <section class="card list" id="list" aria-label="Activos"></section>
 
         <section class="perf" id="perf" hidden aria-label="Rendimiento">
@@ -152,6 +163,7 @@
           <h2 class="section-title">Seguimiento</h2>
           <div class="card list" id="watch-list"></div>
         </section>
+        </div>
 
         <section class="empty" id="empty" hidden>
           <div class="empty-logos" id="empty-logos"></div>
@@ -178,13 +190,19 @@
     function fit() {
       var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
       if (!standalone) { app.style.height = ''; app.style.bottom = ''; return; }
-      var portrait = matchMedia('(orientation: portrait)').matches;
-      var full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-      app.style.bottom = 'auto';
-      app.style.height = Math.max(innerHeight, full) + 'px';
+      // iOS can report a window a little shorter than the screen (the status bar).
+      // Only that small gap is filled: on a foldable or in a split window the
+      // screen can be a different size altogether, and then the window rules.
+      var portrait = innerHeight >= innerWidth;
+      var long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+      var full = portrait ? long : short, wide = portrait ? short : long;
+      var gap = full - innerHeight;
+      var fill = Math.abs(innerWidth - wide) < 2 && gap > 0 && gap <= 120;
+      app.style.bottom = fill ? 'auto' : '';
+      app.style.height = fill ? full + 'px' : '';
     }
     fit();
-    addEventListener('resize', fit);
+    addEventListener('resize', function () { fit(); setTimeout(fit, 350); }); // folding settles in steps
     addEventListener('orientationchange', function () { setTimeout(fit, 300); });
   })();
 </script>
