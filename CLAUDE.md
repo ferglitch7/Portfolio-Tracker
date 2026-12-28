@@ -46,7 +46,8 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
   paneles, `.pane-a` y `.pane-b` quedan a cada lado del pliegue y las hojas usan la mitad
   derecha. Prueba: `tests/e2e/duo.e2e.cjs`. Cerrado e instalada, la cámara, la hora y la
   batería van en una franja a la derecha (84 px, hasta y≈152; visto en captura del dueño,
-  12/2026): nada que se toque puede quedar ahí.
+  12/2026): nada que se toque puede quedar ahí. Otras veces iOS las pone en una banda
+  arriba (82 px, clase `top-band`): ahí va el balance al bajar.
 - Distribución: Barra (por defecto), Anillo o Lista (Ajustes).
 - Pruebas de navegador con mercado simulado: `tests/e2e/harness.cjs`.
 

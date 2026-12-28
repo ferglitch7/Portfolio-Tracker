@@ -188,18 +188,20 @@
   (function () {
     var app = document.getElementById('app');
     var root = document.documentElement;
-    // iPhone Duo closed: camera, clock and battery sit in a strip on the right,
-    // over the app. iOS should report it as the right safe area; when it says
-    // nothing, the width measured on the phone is used.
+    // iPhone Duo closed: iOS puts camera, clock and battery over the app, either
+    // in a strip on the right or in a tall band on top (82 px, seen on the phone).
+    // If it reports neither, the strip on the right measured on the phone is used.
     function strip() {
       root.classList.add('installed');
       root.style.removeProperty('--safe-r');
       var probe = document.createElement('div');
-      probe.style.cssText = 'position:fixed;visibility:hidden;padding-right:env(safe-area-inset-right,0px)';
+      probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 0';
       document.body.appendChild(probe);
-      var told = parseFloat(getComputedStyle(probe).paddingRight) || 0;
+      var side = parseFloat(getComputedStyle(probe).paddingRight) || 0;
+      var top = parseFloat(getComputedStyle(probe).paddingTop) || 0;
       probe.remove();
-      if (!told && innerWidth === 466 && innerHeight <= 678 && innerHeight > 466) root.style.setProperty('--safe-r', '84px');
+      root.classList.toggle('top-band', top >= 70 && innerWidth < 600);
+      if (!side && !top && innerWidth === 466 && innerHeight <= 678 && innerHeight > 466) root.style.setProperty('--safe-r', '84px');
     }
     function fit() {
       var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;

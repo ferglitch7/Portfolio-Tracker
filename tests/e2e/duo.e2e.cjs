@@ -113,3 +113,20 @@ test('closed and installed: nothing to tap or read sits under the camera, clock 
   assert.deepEqual(h.errors, []);
   await h.close();
 });
+
+test('closed, clock and battery on top: no space kept on the side, the balance goes into the band', async () => {
+  const h = await phone(env, { seed: seed(), size: [466, 678], extra: () => {
+    Object.defineProperty(navigator, 'standalone', { get: () => true });
+    Object.defineProperty(screen, 'width', { get: () => 466 }); Object.defineProperty(screen, 'height', { get: () => 678 });
+  } });
+  const { p } = h; await h.wait(1500);
+  await h.cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 82 } });
+  await p.evaluate(() => dispatchEvent(new Event('resize'))); await h.wait(700);
+  assert.equal(Math.round((await box(p, '#btn-add')).r), 450, 'the side is free');
+  assert.ok((await box(p, '#btn-add')).t >= 82, 'buttons below the band');
+  await p.$eval('#scroll', e => { e.scrollTop = 330; }); await h.wait(400);
+  const t = await box(p, '#nav-title'), nav = await box(p, '#nav');
+  assert.ok(t.b <= 82 && t.r <= 290, 'left of the clock');
+  assert.ok(nav.h <= 96, 'no second bar underneath');
+  await h.close();
+});
