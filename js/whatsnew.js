@@ -27,6 +27,12 @@ const ICON = {
 /** Newest first. `tone` is a CSS colour variable for the icon. */
 export const NOTES = [
   {
+    version: '3.1',
+    items: [
+      { icon: 'sparkle', tone: '--tint', title: 'Letra nueva', text: 'Toda la app usa Inter, y el balance muestra el símbolo y los centavos al mismo tamaño.' },
+    ],
+  },
+  {
     version: '3.0',
     items: [
       { icon: 'sparkle', tone: '--tint', title: 'Lista para iPhone Duo', text: 'Abierto, dos paneles a cada lado del pliegue. Cerrado, nada queda bajo la cámara y la hora.' },
