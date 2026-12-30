@@ -97,22 +97,16 @@ export function toggle(on, onChange, label) {
   return { el, set };
 }
 
-const SPARK_W = 52, SPARK_H = 24, SPARK_N = 48;
+const SPARK_W = 52, SPARK_H = 24, SPARK_N = 30;
 
 export function sparkEl() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'spark');
   svg.setAttribute('viewBox', `0 0 ${SPARK_W} ${SPARK_H}`);
-  svg.setAttribute('preserveAspectRatio', 'none'); // as wide as the row allows
+  svg.setAttribute('preserveAspectRatio', 'none'); // the stylesheet sets its width
   svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = '<path fill="none"/>';
   return svg;
-}
-
-/** A quiet dotted line for what has no price of its own to follow. */
-export function flatSpark(svg) {
-  svg.classList.add('flat');
-  svg.firstChild.setAttribute('d', `M0 ${SPARK_H / 2}H${SPARK_W}`);
 }
 
 /** Draw the last `span` ms of a series as a tiny trend line. */

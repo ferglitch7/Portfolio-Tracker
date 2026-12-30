@@ -14,7 +14,7 @@ import { h, spring, pan, rubber, haptic, ICONS, reduceMotion } from './motion.js
 import { logo } from './logo.js';
 import { createChart } from './chart.js';
 import { openSheet, makeView, toast } from './sheet.js';
-import { Roller, segmented, setPill, toggle, sparkEl, drawSpark, flatSpark } from './ui.js';
+import { Roller, segmented, setPill, toggle, sparkEl, drawSpark } from './ui.js';
 import { marketSeries, priceAt } from './series.js';
 import { snapshots, recordSnapshot, replaceSnapshots } from './snapshots.js';
 import { targets, plan, openTargets } from './targets.js';
@@ -787,13 +787,15 @@ function reorderable(row) {
 function createRow(a) {
   const name = h('div.row-name'), sub = h('div.row-sub'), val = h('div.row-val'), chg = h('div.row-chg');
   const spark = sparkEl();
-  if (H.availability(a) === 'none') flatSpark(spark);
+  if (H.availability(a) === 'none') spark.classList.add('none');
+  const share = h('b');
   const main = h('div.row-main', { role: 'button', tabIndex: 0 },
-    logo(a), h('div.row-mid', null, name, sub), spark, h('div.row-end', null, val, chg));
+    logo(a), h('div.row-mid', null, name, sub), spark,
+    h('div.row-share', null, share, h('span', { text: 'del total' })), h('div.row-end', null, val, chg));
   const edit = h('button.act.edit', { type: 'button', tabIndex: -1, 'aria-label': 'Editar', html: ICONS.pencil });
   const del = h('button.act.del', { type: 'button', tabIndex: -1, 'aria-label': 'Eliminar', html: ICONS.trash });
   const el = h('div.row', null, h('div.row-actions', null, edit, del), main);
-  const row = { id: a.id, el, main, name, sub, val, chg, spark, sparkSrc: null, x: 0, base: 0, w: 0, full: false, anim: null };
+  const row = { id: a.id, el, main, name, sub, val, chg, share, spark, sparkSrc: null, x: 0, base: 0, w: 0, full: false, anim: null };
 
   const open = () => {
     if (row.x < -4) { slideRow(row, 0); openRow = null; return; }
@@ -835,7 +837,7 @@ function arranged(rows) {
   return rows.map((r, i) => [r, pos.has(r.a.id) ? pos.get(r.a.id) : order.length + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
 }
 
-/** Both text columns as wide as their widest row; the trend lines share the rest. */
+/** Both text columns as wide as their widest row, so everything between lines up. */
 function alignColumns(list, rows) {
   const widest = (...keys) => Math.ceil(Math.max(0, ...rows.flatMap(r => keys.map(k => r[k].scrollWidth))));
   for (const [name, w] of [['--mid-w', widest('name', 'sub')], ['--end-w', widest('val', 'chg')]]) {
@@ -875,6 +877,7 @@ function renderList(v) {
     const tone = ratio == null ? '' : ratio > 0.00005 ? 'up' : ratio < -0.00005 ? 'down' : '';
     const unitPrice = priced(a) && r.q ? r.q.p * v.rate / perUnit(a) : null;
     row.val.textContent = r.value != null ? F.money(r.value, ccy()) : '—';
+    row.share.textContent = r.value != null && v.total > 0 ? F.share(r.value / v.total) : '—';
     if (unitPrice != null) {
       const pct = ratio != null ? h('span.row-pct' + (tone ? '.' + tone : ''), { text: F.pct(ratio) }) : null;
       // Prices of 1.000 or more without cents, so price and change fit beside the trend.

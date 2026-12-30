@@ -54,6 +54,8 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
 - Distribución: Barra (por defecto), Anillo o Lista (Ajustes). En el anillo, «Objetivo» se abre
   tocando el total del centro. Abierto en vertical, iOS a veces reserva 84 px a la derecha (la
   lista mide 537 en vez de 621): probar los dos anchos.
+- Lista de activos con 480 px o más de ancho: cuatro columnas (activo, tendencia, % del total,
+  valor). El dueño descartó las tendencias estiradas a todo el hueco: se quedan pequeñas.
 - El rango «Real» del gráfico se quitó en la 3.3 a petición del dueño; `js/snapshots.js` sigue
   registrando el balance (no se puede reconstruir después).
 - Pruebas de navegador con mercado simulado: `tests/e2e/harness.cjs`.

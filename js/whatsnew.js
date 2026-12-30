@@ -29,7 +29,7 @@ export const NOTES = [
   {
     version: '3.3',
     items: [
-      { icon: 'chart', tone: '--tint', title: 'Tendencias más grandes', text: 'La línea de 24 horas de cada activo ocupa todo el espacio libre de su fila.' },
+      { icon: 'chart', tone: '--tint', title: 'Cuánto pesa cada activo', text: 'Con la pantalla abierta, cada fila muestra qué parte de tu portfolio es ese activo.' },
       { icon: 'ring', tone: '--tint', title: 'Anillo mejor aprovechado', text: 'Toca el total, en el centro, para poner o ver tu distribución objetivo.' },
     ],
   },

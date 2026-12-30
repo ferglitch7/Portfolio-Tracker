@@ -141,7 +141,8 @@ export function pct(ratio, { sign = true } = {}) {
 
 export function share(ratio) {
   if (!Number.isFinite(ratio)) return '—';
-  return nf('share', { style: 'percent', maximumFractionDigits: ratio < 0.1 ? 1 : 0 }).format(ratio);
+  if (ratio > 0 && ratio < 0.005) return '<' + share(0.01); // held, but next to nothing
+  return nf('share', { style: 'percent', maximumFractionDigits: 0 }).format(ratio);
 }
 
 export function qty(v) {
