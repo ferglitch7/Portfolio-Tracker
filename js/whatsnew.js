@@ -27,6 +27,13 @@ const ICON = {
 /** Newest first. `tone` is a CSS colour variable for the icon. */
 export const NOTES = [
   {
+    version: '3.3',
+    items: [
+      { icon: 'chart', tone: '--tint', title: 'Tendencias más grandes', text: 'La línea de 24 horas de cada activo ocupa todo el espacio libre de su fila.' },
+      { icon: 'ring', tone: '--tint', title: 'Anillo mejor aprovechado', text: 'Toca el total, en el centro, para poner o ver tu distribución objetivo.' },
+    ],
+  },
+  {
     version: '3.2',
     items: [
       { icon: 'chart', tone: '--tint', title: 'Una meta más real', text: 'Reparte tu aporte entre tus activos y mira tres fechas, calculadas con sus precios de los últimos 3, 5 o 10 años.' },

@@ -40,7 +40,7 @@ test('every screen reads in English', async () => {
   const scan = async where => { for (const v of await collect(p)) if (SPANISH.test(v) && !/^(Portfolio|Road to 1M|Vanguard|Fidelity|Solana|XRP|Bitcoin|Cash|Ethereum|META$|Meta$|Costa Rican colón)/.test(v)) found.set(v, where); };
   await h.wait(3000);
   await scan('home');
-  assert.deepEqual(await p.$$eval('#prange button', e => e.map(x => x.textContent)), ['1D', '1W', '1M', '1Y', 'Real'], 'chart ranges');
+  assert.deepEqual(await p.$$eval('#prange button', e => e.map(x => x.textContent)), ['1D', '1W', '1M', '1Y'], 'chart ranges');
   await p.$eval('#scroll', e => e.scrollTo(0, 99999)); await h.wait(400); await scan('home bottom');
   await p.$eval('#scroll', e => e.scrollTo(0, 0));
 

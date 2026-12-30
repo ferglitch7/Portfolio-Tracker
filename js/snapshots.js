@@ -1,5 +1,6 @@
-// A sparse record of the real balance over time, kept in this browser. It is
-// what the "Real" chart range draws: actual recorded values, not a simulation.
+// A sparse record of the real balance over time, kept in this browser. It has
+// no chart since 3.3 (the owner dropped the "Real" range), but it keeps recording
+// and travels in the backups: what was not recorded cannot be recovered later.
 //
 // Resolution fades with age so the list stays small for years:
 //   last 2 days   one point per 30 minutes

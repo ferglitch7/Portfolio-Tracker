@@ -51,7 +51,11 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
   batería van en una franja a la derecha (84 px, hasta y≈152; visto en captura del dueño,
   12/2026): nada que se toque puede quedar ahí. Otras veces iOS las pone en una banda
   arriba (82 px, clase `top-band`): ahí va el balance al bajar.
-- Distribución: Barra (por defecto), Anillo o Lista (Ajustes).
+- Distribución: Barra (por defecto), Anillo o Lista (Ajustes). En el anillo, «Objetivo» se abre
+  tocando el total del centro. Abierto en vertical, iOS a veces reserva 84 px a la derecha (la
+  lista mide 537 en vez de 621): probar los dos anchos.
+- El rango «Real» del gráfico se quitó en la 3.3 a petición del dueño; `js/snapshots.js` sigue
+  registrando el balance (no se puede reconstruir después).
 - Pruebas de navegador con mercado simulado: `tests/e2e/harness.cjs`.
 
 ## Dónde está cada cosa
