@@ -3,7 +3,7 @@
 // hosts are never touched.
 const CACHE = 'portfolio-v44';
 const SHELL = [
-  './', 'index.html', 'styles.css', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css', 'fonts/inter.woff2', 'manifest.webmanifest',
   'js/main.js', 'js/store.js', 'js/prices.js', 'js/format.js', 'js/catalog.js', 'js/catalog-data.js',
   'js/motion.js', 'js/logo.js', 'js/chart.js', 'js/sheet.js', 'js/ui.js', 'js/history.js', 'js/series.js',
   'js/snapshots.js', 'js/targets.js', 'js/stats.js', 'js/update.js', 'js/vault.js', 'js/goal.js', 'js/goal-math.js',

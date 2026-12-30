@@ -38,6 +38,9 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
 - Interfaz escrita en español; `js/i18n.js` traduce al inglés en pantalla
   (diccionario + patrones). Texto nuevo ⇒ entrada en el diccionario; la prueba
   `tests/e2e/english.e2e.cjs` lista lo que quede en español.
+- Letra: **Inter** (`fonts/inter.woff2`, licencia OFL), servida desde el repo; elegida por el
+  dueño (12/2026). Cifras grandes en peso 600, con `$` y centavos al mismo tamaño. El dueño
+  descartó tres rediseños completos (estado de cuenta, mesa de trading, mapa de áreas).
 - Fechas siempre **MM/DD/YYYY**. Números: ajuste del usuario (1.234,50 o 1,234.50).
 - Temas: Auto, Claro, Oscuro y Azul (`data-theme` en `<html>`). El diseño
   anterior al tema Azul es el commit `f3774b3` (versión 1.7).
