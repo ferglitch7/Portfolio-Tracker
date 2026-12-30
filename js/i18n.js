@@ -73,6 +73,10 @@ const EN = new Map(Object.entries({
   'Rentabilidad supuesta': 'Assumed return',
   'La proyección usa la rentabilidad que elijas; no es una predicción. Como referencia, una cartera diversificada de acciones ha rendido históricamente alrededor de 7 % al año descontando inflación, con años muy negativos de por medio.':
     'The projection uses the return you choose; it is not a prediction. For reference, a diversified stock portfolio has historically returned about 7 % a year after inflation, with some very negative years along the way.',
+  'Con históricos': 'From history', 'Con un % fijo': 'Fixed %', 'Años de historia que se usan': 'Years of history used', 'Reparto del aporte': 'Contribution split', 'Fuera del plan': 'Out of the plan',
+  '3 años': '3 years', '5 años': '5 years', '10 años': '10 years', 'CAGR': 'CAGR', 'Peor caída': 'Worst fall', 'Rinde': 'Yields', '% al año': '% a year', 'Quitar': 'Remove', 'Incluir': 'Include',
+  'Si va bien': 'If it goes well', 'Caso medio': 'Middle case', 'Si va mal': 'If it goes badly', '1 de cada 10 llega antes': '1 in 10 gets there sooner', '5 de cada 10': '5 in 10', '9 de cada 10': '9 in 10', 'Más de 60 años': 'Over 60 years', 'Entre mal y bien': 'From badly to well',
+  'En la mitad de los casos no llegas en 60 años con este plan.': 'In half of the cases this plan does not get there within 60 years.',
   'Cuánto aportar': 'How much to put in', 'Hitos': 'Milestones', 'Tu meta': 'Your goal', 'Nombre': 'Name', 'Cantidad': 'Amount',
 
   // lock, privacy
@@ -204,6 +208,14 @@ const PATTERNS = [
   [/^Saldo actualizado el (.+)\.$/, (_, d) => `Balance updated on ${d}.`],
   [/^Próximo abono el (.+): unos (.+)\. Se suma solo al saldo cada mes\.$/, (_, d, v) => `Next credit on ${d}: about ${v}. It is added to the balance every month.`],
   [/^Versión (.+?)( · )?$/, (_, v, dot) => `Version ${v}${dot || ''}`],
+  [/^Caso medio: (.+)$/, (_, w) => `Middle case: ${w}`],
+  [/^Sin repartir: (.+)$/, (_, p) => `Not assigned: ${p}`],
+  [/^Sin (\d+) años de datos$/, (_, n) => `Less than ${n} years of data`],
+  [/^Parte del aporte para (.+)$/, (_, n) => `Share of the contribution for ${tr(n)}`],
+  [/^Rendimiento anual de (.+)$/, (_, n) => `Yearly yield of ${tr(n)}`],
+  [/^Quitar (.+) del plan$/, (_, n) => `Remove ${tr(n)} from the plan`],
+  [/^Incluir (.+) en el plan$/, (_, n) => `Include ${tr(n)} in the plan`],
+  [/^Son 1\.000 simulaciones .*\((\d+) meses, hasta (.+?)\)/, (_, n, d) => `These are 1,000 simulations that shuffle real 6-month stretches of your assets (${n} months, up to ${d}). It is neither a forecast nor advice: if the future does not look like those years, the dates change. Whatever is out of the plan keeps today's value.`],
   [/^Llegas en (.+)$/, (_, w) => `You get there in ${w}`],
   [/^en (.+)$/, (_, d) => `in ${dur(d)}`],
   [/^(.+) de (.+)$/, (_, a, b) => (/\d/.test(a) && /\d/.test(b) ? `${a} of ${b}` : null)],

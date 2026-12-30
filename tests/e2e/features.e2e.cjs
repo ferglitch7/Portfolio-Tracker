@@ -133,3 +133,34 @@ test('with the keyboard up, entry screens fit and the typed field stays in view'
   assert.ok(await g.p.evaluate(() => { const e = document.getElementById('goal-amount'), sc = e.closest('.sheet-scroll').getBoundingClientRect(), b = e.getBoundingClientRect(); return b.top >= sc.top - 1 && b.bottom <= sc.bottom + 1; }), 'focused goal field scrolled into view');
   await g.close();
 });
+
+test('goal plan: split of the contribution, history dates, XRP out, name in the title', async () => {
+  const XRP = { ...ETH, id: 'crypto:ripple', sym: 'XRP', name: 'XRP', cg: 'ripple', cb: 'XRP-USD', qty: 10000 };
+  const goal = { name: 'Road to 1M', amount: 1e6, monthly: 300, rate: 0.1, ccy: 'USD' };
+  const h = await phone(env, { size: [382, 678], seed: { holdings: [{ ...CASH, qty: 30000 }, { ...BTC, qty: 0.35 }, XRP, { ...GOLD, qty: 8 }], settings: { goal } } });
+  const { p } = h; await h.wait(2000);
+  assert.match(await p.textContent('#goal'), /Caso medio: /);
+  await p.tap('#goal'); await h.wait(1200);
+  const years = () => p.$$eval('.goal-cases b', e => e.map(x => Number(x.textContent)));
+  const [good, mid, bad] = await years();
+  assert.ok(good < mid && mid < bad, `${good} ${mid} ${bad}`);
+  assert.equal(await p.$('[data-plan="crypto:ripple"]'), null, 'XRP starts out of the plan');
+  const pcts = await p.$$eval('[data-plan]', e => e.map(x => Number(x.value)));
+  assert.equal(pcts.reduce((a, b) => a + b, 0), 100);
+  // money follows the percentages, and what is taken away is shown as not assigned
+  await p.fill('[data-plan="cash:USD"]', '0'); await h.wait(300);
+  assert.match(await p.textContent('.plan .target-status'), /Sin repartir: \d+ %/);
+  await p.fill('[data-plan="metal:XAU"]', '100'); await h.wait(300);
+  const s = await p.$$eval('[data-plan]', e => e.map(x => [x.dataset.plan, x.closest('.plan-row').querySelector('.plan-cash').textContent]));
+  assert.match(Object.fromEntries(s)['cash:USD'], /^\$0 al mes/);
+  await p.tap('.plan .seg button:has-text("10 años")'); await h.wait(500);
+  assert.ok((await years())[1] < mid, 'ten years of history are kinder than five');
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll('.sheet-scroll *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('svg')).length), 0, 'nothing wider than the screen');
+  await p.fill('#goal-name', 'Mi casa'); await h.wait(700);
+  await p.tap('.sheet .close'); await h.wait(900);
+  const g = (await h.stored()).settings.goal;
+  assert.equal(g.name, 'Mi casa'); assert.equal(g.plan.years, 10); assert.equal(g.plan.split['cash:USD'], 0);
+  assert.match(await p.textContent('#goal'), /Mi casa/);
+  assert.deepEqual(h.errors, []);
+  await h.close();
+});

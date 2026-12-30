@@ -325,7 +325,7 @@ function renderHome() {
   renderChart(ctx);
   paintHero(ctx);
   renderAlloc(v);
-  renderGoalCard($('goal'), v);
+  renderGoalCard($('goal'), v, renderHome);
   renderNotice();
   renderList(v);
   renderWatch(v);

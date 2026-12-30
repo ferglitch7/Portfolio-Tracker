@@ -61,6 +61,10 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
   actualiza `data/ranking.json` (ranking de companiesmarketcap.com, que no se puede leer desde
   el navegador). Corre en GitHub, no en la PC del dueño; hace un commit al día en `main`.
   Antes de publicar, `git pull` para traer esos commits.
+- Meta con históricos (12/2026): `js/plan-math.js` (simulación, sin navegador), `js/plan.js`
+  (reparto del aporte y sección de la hoja) y `data/monthly.json` (cierres mensuales de 10 años
+  de 86 activos; se regenera con `node tools/make-monthly.mjs`, que lee Yahoo Finance). La app
+  **nunca elige el reparto**: lo pone el dueño. XRP empieza fuera del plan porque él lo pidió.
 - `PENDIENTES.md`: ideas acordadas que faltan (p. ej. Crédito) y otras propuestas.
 - `promo/`: video 3D promocional (vertical 1080×1920) y su imagen fija, con un
   portfolio de ejemplo. `tools/promo/`: scripts que los generan (capturas en

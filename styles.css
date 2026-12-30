@@ -827,6 +827,33 @@ button.field:active { background: var(--fill); }
 .goal-legend .k::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .goal-legend .k.paid::before { background: color-mix(in srgb, var(--label) 30%, transparent); }
 .goal-legend .k.grow::before { background: var(--tint); }
+/* the name is edited right in the title */
+.goal-title-wrap { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; min-height: 32px; }
+.goal-title { min-width: 0; max-width: calc(100% - 20px); padding: 0; border: 0; outline: 0; background: none; text-align: center; font-weight: 600; font-size: 16px; text-overflow: ellipsis; user-select: text; -webkit-user-select: text; }
+.goal-title-pen { flex: none; width: 13px; height: 13px; color: var(--label-3); }
+.goal-title-pen svg { width: 100%; height: 100%; display: block; }
+.goal-title:focus + .goal-title-pen { visibility: hidden; }
+/* three dates */
+.goal-cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.goal-cases > div { display: flex; flex-direction: column; gap: 3px; align-items: center; text-align: center; padding: 11px 6px; border-radius: 14px; background: var(--fill); }
+.goal-cases > div:nth-child(2) { background: color-mix(in srgb, var(--tint) 16%, transparent); }
+.goal-cases span { font-size: 12px; color: var(--label-2); }
+.goal-cases b { font: 600 19px/1.15 var(--font-round); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.goal-cases small { font-size: 10.5px; line-height: 1.25; color: var(--label-2); text-wrap: balance; }
+/* the split of the contribution */
+.plan { display: flex; flex-direction: column; gap: 16px; }
+.plan-row { flex-direction: column; align-items: stretch; gap: 8px; padding-top: 11px; padding-bottom: 12px; }
+.plan-top, .plan-bottom { display: flex; align-items: center; gap: 10px; }
+.plan-name { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-cash { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan-stats { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.plan-stats b { font-weight: 600; color: var(--label); }
+.plan-stats b.up { color: var(--up); }
+.plan-stats b.down { color: var(--down); }
+.plan-rate { width: 3.6em; height: 32px; padding: 0 6px; border: 0; outline: 0; border-radius: 8px; background: var(--fill); text-align: center; font-size: 16px; font-weight: 600; color: var(--label); user-select: text; -webkit-user-select: text; }
+.plan-link { flex: none; min-height: 36px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--tint); }
+.plan-row .plan-link { color: var(--label-2); }
+.plan .stepper button:disabled { opacity: 0.3; }
 .goal-slider-row { padding: 0 16px 14px; }
 .goal-rate { border-bottom: 0; }
 .goal-slider { width: 100%; accent-color: var(--tint); height: 28px; }

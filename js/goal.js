@@ -9,8 +9,10 @@ import * as F from './format.js';
 import { h, haptic, ICONS, reduceMotion } from './motion.js';
 import { openSheet, makeView, toast } from './sheet.js';
 import { segmented } from './ui.js';
+import { loadMonthly, planOf, usesHistory, projectPlan, neededPlan, planSection, planNote } from './plan.js';
 import { monthsToGoal, monthlyNeeded, futureValue, addMonths, milestones, projection, durationLabel } from './goal-math.js';
 
+const FIXED_NOTE = 'La proyección usa la rentabilidad que elijas; no es una predicción. Como referencia, una cartera diversificada de acciones ha rendido históricamente alrededor de 7\u00a0% al año descontando inflación, con años muy negativos de por medio.';
 const DEFAULT = { name: 'Road to 1M', amount: 1_000_000, monthly: 0, rate: 0.07 };
 
 /** The saved goal, normalised, or null. Amounts are in the goal's own currency. */
@@ -21,12 +23,13 @@ export function goal() {
 }
 
 /** Where the portfolio stands against a goal, everything in the goal's currency. */
-function standing(g, totalUsd) {
+function standing(g, v) {
   const k = P.rate(g.ccy);
-  const now = totalUsd * k;
+  const now = v.totalUsd * k;
   const marks = milestones(g.amount);
-  const months = monthsToGoal(now, g.amount, g.monthly, g.rate);
-  return { now, k, marks, months, pct: Math.min(1, now / g.amount), reachedIdx: marks.reduce((idx, m, i) => (now >= m ? i : idx), -1) };
+  const real = !v.loading && usesHistory(g, v);
+  const months = now >= g.amount ? 0 : real ? projectPlan(g, v, k).mid : monthsToGoal(now, g.amount, g.monthly, g.rate);
+  return { real, now, k, marks, months, pct: Math.min(1, now / g.amount), reachedIdx: marks.reduce((idx, m, i) => (now >= m ? i : idx), -1) };
 }
 
 function monthYear(d) {
@@ -39,9 +42,10 @@ function compact(v, ccy) {
 
 // ---------- home card ------------------------------------------------------------
 
-/** Fill the home card. v is the app's valuation (needs totalUsd and loading). */
-export function renderGoalCard(box, v) {
+/** Fill the home card. v is the app's valuation; again() redraws once the history is in. */
+export function renderGoalCard(box, v, again) {
   const g = goal();
+  if (g && planOf(g).on) loadMonthly(again);
   const has = state.holdings.length > 0;
   box.hidden = !has;
   if (!has) return;
@@ -55,9 +59,9 @@ export function renderGoalCard(box, v) {
     return;
   }
   box.className = 'goal-card' + (state.settings.hidden ? ' masked' : '');
-  const s = standing(g, v.totalUsd);
+  const s = standing(g, v);
   celebrate(g, s, v);
-  const when = s.months === 0 ? '¡Meta alcanzada!' : s.months == null ? 'Añade un aporte para ver cuándo llegas' : `Llegas en ${monthYear(addMonths(new Date(), s.months))}`;
+  const when = s.months === 0 ? '¡Meta alcanzada!' : s.months == null ? 'Añade un aporte para ver cuándo llegas' : `${s.real ? 'Caso medio:' : 'Llegas en'} ${monthYear(addMonths(new Date(), s.months))}`;
   const ticks = s.marks.slice(0, -1).map(m => h('i.goal-tick' + (s.now >= m ? '.on' : ''), { style: { left: (m / g.amount * 100) + '%' } }));
   box.replaceChildren(
     h('div.goal-head', null, h('span.goal-name', { text: g.name }), h('span.goal-pct', { text: F.share(s.pct) }), h('span.chev', { html: ICONS.chevron })),
@@ -122,9 +126,12 @@ function ring() {
   return svg;
 }
 
+let clips = 0;
 function projectionChart(points, goalAmount, ccy) {
+  const band = points[0].high != null;
   const W = 340, H = 150, pad = 6;
-  const maxV = Math.max(goalAmount, ...points.map(p => p.value)) * 1.04;
+  // With a band, the best cases run off the top: the goal is what matters.
+  const maxV = band ? goalAmount * 1.25 : Math.max(goalAmount, ...points.map(p => p.value)) * 1.04;
   const n = points[points.length - 1].month || 1;
   const X = m => pad + (m / n) * (W - 2 * pad);
   const Y = v => H - pad - (v / maxV) * (H - 2 * pad);
@@ -135,7 +142,14 @@ function projectionChart(points, goalAmount, ccy) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('class', 'goal-proj');
   svg.setAttribute('preserveAspectRatio', 'none');
-  svg.innerHTML = `
+  const clip = `goal-clip-${++clips}`;
+  svg.innerHTML = band ? `
+    <clipPath id="${clip}"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath>
+    <g clip-path="url(#${clip})">
+    <path d="${line('high')}${[...points].reverse().map(p => `L${X(p.month).toFixed(1)} ${Y(p.low).toFixed(1)}`).join('')}Z" class="grow"/>
+    <path d="${area('contributed')}" class="paid"/>
+    <path d="${line('value')}" class="grow-line"/></g>
+    <line x1="${pad}" x2="${W - pad}" y1="${gy}" y2="${gy}" class="goal-line"/>` : `
     <path d="${area('value')}" class="grow"/>
     <path d="${area('contributed')}" class="paid"/>
     <path d="${line('value')}" class="grow-line"/>
@@ -163,10 +177,12 @@ export function openGoal(getValuation) {
   const nudge = h('p.goal-nudge');
   const projHost = h('div');
   const legend = h('div.goal-legend', null, h('span.k.paid', { text: 'Tus aportes' }), h('span.k.grow', { text: 'Crecimiento' }));
+  const casesEl = h('div.goal-cases');
+  const note = h('p.hint');
   const needEl = h('div.goal-need');
   const marksEl = h('div.goal-marks');
 
-  const nameInput = h('input.field-input', { id: 'goal-name', type: 'text', value: draft.name, autocomplete: 'off', 'aria-label': 'Nombre de la meta' });
+  const nameInput = h('input.goal-title', { id: 'goal-name', type: 'text', maxlength: '40', enterkeyhint: 'done', value: draft.name, autocomplete: 'off', 'aria-label': 'Nombre de la meta' });
   const amountInput = h('input.field-input', { id: 'goal-amount', type: 'text', inputmode: 'decimal', value: F.editable(draft.amount), autocomplete: 'off', 'aria-label': 'Tu meta' });
   const monthlyInput = h('input.field-input', { id: 'goal-monthly', type: 'text', inputmode: 'decimal', value: draft.monthly ? F.editable(draft.monthly) : '', placeholder: '0', autocomplete: 'off', 'aria-label': 'Aporte mensual' });
   const rateLabel = h('span.field-value');
@@ -176,34 +192,49 @@ export function openGoal(getValuation) {
 
   function paint() {
     const v = getValuation();
+    const real = usesHistory(draft, v);
     const k = P.rate(draft.ccy);
     const now = v.totalUsd * k;
     const pct = Math.min(1, now / draft.amount);
-    const months = monthsToGoal(now, draft.amount, draft.monthly, draft.rate);
+    const res = real && now < draft.amount ? projectPlan(draft, v, k) : null;
+    const months = res ? res.mid : monthsToGoal(now, draft.amount, draft.monthly, draft.rate);
 
     ringEl.querySelector('.fill').setAttribute('stroke-dasharray', `${(pct * RING).toFixed(1)} ${RING}`);
     pctEl.textContent = F.share(pct);
     ofEl.textContent = `${F.money(now, draft.ccy)} de ${compact(draft.amount, draft.ccy)}`;
 
     if (months === 0) { whenEl.textContent = '¡Meta alcanzada!'; whenSub.textContent = 'Es momento de ponerte una más grande.'; }
-    else if (months == null) { whenEl.textContent = 'Sin fecha todavía'; whenSub.textContent = 'Con aporte 0 y sin crecimiento no llegas. Prueba con un aporte mensual.'; }
-    else { whenEl.textContent = `Llegas en ${monthYear(addMonths(new Date(), months))}`; whenSub.textContent = `en ${durationLabel(months)}`; }
+    else if (months == null) { whenEl.textContent = 'Sin fecha todavía'; whenSub.textContent = res ? 'En la mitad de los casos no llegas en 60 años con este plan.' : 'Con aporte 0 y sin crecimiento no llegas. Prueba con un aporte mensual.'; }
+    else { whenEl.textContent = `${res ? 'Caso medio:' : 'Llegas en'} ${monthYear(addMonths(new Date(), months))}`; whenSub.textContent = `en ${durationLabel(months)}`; }
+
+    casesEl.hidden = !res;
+    if (res) {
+      const tile = (label, m, sub) => h('div', null, h('span', { text: label }),
+        h('b', { text: m == null ? 'Más de 60 años' : String(addMonths(new Date(), m).getFullYear()) }), h('small', { text: sub }));
+      casesEl.replaceChildren(tile('Si va bien', res.good, '1 de cada 10 llega antes'), tile('Caso medio', res.mid, '5 de cada 10'), tile('Si va mal', res.bad, '9 de cada 10'));
+    }
+    fixedBox.hidden = real;
+    plan.el.hidden = !real;
+    note.textContent = res ? planNote(res) : FIXED_NOTE;
+    note.hidden = real && !res;
+    legend.lastChild.textContent = res ? 'Entre mal y bien' : 'Crecimiento';
 
     // What a little more each month would change.
     const step = draft.monthly >= 1000 ? Math.round(draft.monthly * 0.2 / 50) * 50 || 100 : 100;
-    const faster = monthsToGoal(now, draft.amount, draft.monthly + step, draft.rate);
-    if (months && faster != null && (months == null || faster < months)) {
+    const more = { ...draft, monthly: draft.monthly + step };
+    const faster = res ? projectPlan(more, v, k).mid : monthsToGoal(now, draft.amount, more.monthly, draft.rate);
+    if (months !== 0 && faster != null && (months == null || faster < months)) {
       nudge.hidden = false;
       nudge.replaceChildren('Con ', h('b', { text: `${F.wholeMoney(step, draft.ccy)} más al mes` }), months == null ? ` llegas en ${durationLabel(faster)}.` : ` llegas ${durationLabel(months - faster)} antes.`);
     } else nudge.hidden = true;
 
     const horizonMonths = months != null && months > 0 ? Math.min(months, 100 * 12) : horizon * 12;
-    projHost.replaceChildren(projectionChart(projection(now, draft.amount, draft.monthly, draft.rate, horizonMonths), draft.amount, draft.ccy));
+    projHost.replaceChildren(projectionChart(res ? res.band : projection(now, draft.amount, draft.monthly, draft.rate, horizonMonths), draft.amount, draft.ccy));
 
-    const need = monthlyNeeded(now, draft.amount, draft.rate, horizon * 12);
+    const need = res ? neededPlan(draft, v, k, horizon * 12) : monthlyNeeded(now, draft.amount, draft.rate, horizon * 12);
     needEl.replaceChildren(
       h('span', { text: `Para llegar en ${horizon} años` }),
-      h('b', { text: need === 0 ? 'Ya llegas sin aportar' : `${F.wholeMoney(Math.ceil(need), draft.ccy)} al mes` }));
+      h('b', { text: need === 0 ? 'Ya llegas sin aportar' : !Number.isFinite(need) ? '—' : `${F.wholeMoney(Math.ceil(need), draft.ccy)} al mes` }));
 
     const marks = milestones(draft.amount);
     marksEl.replaceChildren(...marks.map(m => h('span.goal-mark' + (now >= m ? '.on' : ''), null,
@@ -211,10 +242,27 @@ export function openGoal(getValuation) {
     rateLabel.textContent = `${F.num(draft.rate * 100, 1)} % al año`;
   }
 
-  nameInput.addEventListener('input', () => { draft.name = nameInput.value.trim() || DEFAULT.name; view.titleEl.textContent = draft.name; save(); });
-  amountInput.addEventListener('input', () => { const n = F.parseNumber(amountInput.value); if (n > 0) { draft.amount = n; draft.seen = undefined; paint(); save(); } });
-  monthlyInput.addEventListener('input', () => { const n = F.parseNumber(monthlyInput.value); draft.monthly = n > 0 ? n : 0; paint(); save(); });
+  nameInput.addEventListener('input', () => { draft.name = nameInput.value.trim() || DEFAULT.name; fitName(); save(); });
+  nameInput.addEventListener('blur', () => { nameInput.value = draft.name; fitName(); });
+  nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') nameInput.blur(); });
+  const meter = document.createElement('canvas').getContext('2d');
+  const fitName = () => { const c = getComputedStyle(nameInput); meter.font = `600 16px ${c.fontFamily || 'Inter'}`; nameInput.style.width = `${Math.ceil(meter.measureText(nameInput.value || ' ').width) + 6}px`; };
+  // Simulating takes a moment: while typing, only once per pause.
+  let paintTimer = 0;
+  const paintSoon = () => { clearTimeout(paintTimer); paintTimer = setTimeout(paint, 90); };
+  amountInput.addEventListener('input', () => { const n = F.parseNumber(amountInput.value); if (n > 0) { draft.amount = n; draft.seen = undefined; paintSoon(); save(); } });
+  monthlyInput.addEventListener('input', () => { const n = F.parseNumber(monthlyInput.value); draft.monthly = n > 0 ? n : 0; plan.refresh(); paintSoon(); save(); });
   rateInput.addEventListener('input', () => { draft.rate = Number(rateInput.value) / 100; paint(); save(); });
+
+  const plan = planSection(draft, getValuation, () => P.rate(draft.ccy), () => { paintSoon(); save(); });
+  const fixedBox = h('div.goal-fixed', null,
+    h('div.group', null,
+      h('div.field.goal-rate', null, h('span.field-label', { text: 'Rentabilidad supuesta' }), rateLabel),
+      h('div.goal-slider-row', null, rateInput)));
+  const modeSeg = segmented([[true, 'Con históricos'], [false, 'Con un % fijo']], planOf(draft).on, on => {
+    draft.plan = { ...planOf(draft), on };
+    paint(); save();
+  });
 
   const field = (label, input, suffix) => h('label.field', null, h('span.field-label', { text: label }), input, suffix && h('span.field-suffix', { text: suffix }));
   const create = !existing && h('button.btn-primary', { type: 'button', text: 'Crear meta', onclick: () => {
@@ -229,23 +277,29 @@ export function openGoal(getValuation) {
     title: draft.name,
     body: [
       h('div.goal-hero', null, h('div.goal-ring-wrap', null, ringEl, h('div.goal-ring-text', null, pctEl, ofEl)), whenEl, whenSub),
+      casesEl,
       nudge,
       h('div.goal-proj-card', null, projHost, legend),
       h('div.group', null,
-        field('Aporte mensual', monthlyInput, draft.ccy),
-        h('div.field.goal-rate', null, h('span.field-label', { text: 'Rentabilidad supuesta' }), rateLabel),
-        h('div.goal-slider-row', null, rateInput)),
-      h('p.hint', { text: 'La proyección usa la rentabilidad que elijas; no es una predicción. Como referencia, una cartera diversificada de acciones ha rendido históricamente alrededor de 7\u00a0% al año descontando inflación, con años muy negativos de por medio.' }),
+        field('Aporte mensual', monthlyInput, draft.ccy)),
+      modeSeg.el,
+      plan.el, fixedBox,
+      note,
       h('div.group-title', { text: 'Cuánto aportar' }),
       horizonSeg.el,
       h('div.goal-need-wrap', null, needEl),
       h('div.group-title', { text: 'Hitos' }),
       marksEl,
       h('div.group-title', { text: 'Tu meta' }),
-      h('div.group', null, field('Nombre', nameInput), field('Cantidad', amountInput, draft.ccy)),
+      h('div.group', null, field('Cantidad', amountInput, draft.ccy)),
     ],
     foot: create ? [create] : [remove],
   });
+  view.titleEl.classList.add('editable');
+  view.titleEl.replaceChildren(h('label.goal-title-wrap', null, nameInput, h('span.goal-title-pen', { html: ICONS.pencil })));
+  fitName();
+  loadMonthly(() => { if (view.el.isConnected) { plan.draw(); paint(); } });
   paint();
-  sheet = openSheet(view, { onClose: () => { clearTimeout(saveTimer); if (existing && !removed) setSetting('goal', { ...state.settings.goal, ...draft }); } });
+  sheet = openSheet(view, { onClose: () => { clearTimeout(saveTimer); clearTimeout(paintTimer); if (existing && !removed) setSetting('goal', { ...state.settings.goal, ...draft }); } });
+  fitName(); // measured again now that it is on screen
 }

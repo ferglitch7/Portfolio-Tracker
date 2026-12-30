@@ -6,8 +6,8 @@ const SHELL = [
   './', 'index.html', 'styles.css', 'fonts/inter.woff2', 'manifest.webmanifest',
   'js/main.js', 'js/store.js', 'js/prices.js', 'js/format.js', 'js/catalog.js', 'js/catalog-data.js',
   'js/motion.js', 'js/logo.js', 'js/chart.js', 'js/sheet.js', 'js/ui.js', 'js/history.js', 'js/series.js',
-  'js/snapshots.js', 'js/targets.js', 'js/stats.js', 'js/update.js', 'js/vault.js', 'js/goal.js', 'js/goal-math.js',
-  'js/trades.js', 'js/whatsnew.js', 'js/privacy.js', 'js/lock.js', 'js/theme.js', 'js/i18n.js', 'js/tilt.js', 'data/ranking.json',
+  'js/snapshots.js', 'js/targets.js', 'js/stats.js', 'js/update.js', 'js/vault.js', 'js/goal.js', 'js/goal-math.js', 'js/plan.js', 'js/plan-math.js',
+  'js/trades.js', 'js/whatsnew.js', 'js/privacy.js', 'js/lock.js', 'js/theme.js', 'js/i18n.js', 'js/tilt.js', 'data/ranking.json', 'data/monthly.json',
   'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 
