@@ -15,7 +15,7 @@ import { logo } from './logo.js';
 import { createChart } from './chart.js';
 import { openSheet, makeView, toast } from './sheet.js';
 import { Roller, segmented, setPill, toggle, sparkEl, drawSpark } from './ui.js';
-import { marketSeries, realSeries, rangeForSpan, priceAt } from './series.js';
+import { marketSeries, priceAt } from './series.js';
 import { snapshots, recordSnapshot, replaceSnapshots } from './snapshots.js';
 import { targets, plan, openTargets } from './targets.js';
 import { loadStats } from './stats.js';
@@ -213,38 +213,37 @@ let chartSig = '', chartInfo = null;
 const ACT = 148;             // width of the two swipe actions
 
 const homeChart = createChart($('pchart'), { deferred: true, onScrub: s => { homeScrub = s; if (ctx) paintHero(ctx); } });
-const rangeSeg = segmented([['1D', '1D'], ['1S', '1S'], ['1M', '1M'], ['1A', '1A'], ['real', 'Real']], state.settings.range, r => setSetting('range', r));
+/** The chart's range. "Real" was removed in 3.3: whoever had it on gets 1D. */
+function homeRange() { return H.RANGES[state.settings.range] ? state.settings.range : '1D'; }
+const rangeSeg = segmented([['1D', '1D'], ['1S', '1S'], ['1M', '1M'], ['1A', '1A']], homeRange(), r => setSetting('range', r));
 $('prange').append(rangeSeg.el);
 
 /** The chart's series, rebuilt only when something it depends on changed. */
 function chartSeries(v, u) {
-  const range = state.settings.range;
+  const range = homeRange();
   const sig = [
-    range, u ? u.id : 'ccy', ccy(), H.historyVersion(), snapshots().length,
+    range, u ? u.id : 'ccy', ccy(), H.historyVersion(),
     state.holdings.map(a => `${a.id}:${a.qty}:${P.quoteOf(a) ? 1 : 0}`).join(','),
   ].join('|');
   if (sig === chartSig) return { info: chartInfo, fresh: false };
   chartSig = sig;
   const now = Date.now();
   const unit = u ? { asset: u.asset, usd: u.usd } : null;
-  chartInfo = range === 'real'
-    ? realSeries({ snaps: snapshots(), now, liveUsd: v.totalUsd, rate: v.rate, unit, peek: H.peek })
-    : marketSeries({ range, span: H.RANGES[range].span, now, holdings: state.holdings, quoteOf: P.quoteOf, peek: H.peek, rate: v.rate, unit });
+  chartInfo = marketSeries({ range, span: H.RANGES[range].span, now, holdings: state.holdings, quoteOf: P.quoteOf, peek: H.peek, rate: v.rate, unit });
   return { info: chartInfo, fresh: true };
 }
 
 /** What the pill under the balance says, or null to hide it. */
 function pillData({ v, u, info }) {
-  const range = state.settings.range;
+  const range = homeRange();
   if (homeScrub && info) {
-    const span = info.pts[info.pts.length - 1][0] - info.pts[0][0];
-    return { ratio: homeScrub.v / homeScrub.first - 1, abs: null, label: F.timeLabel(homeScrub.t, range === 'real' ? rangeForSpan(span) : range) };
+    return { ratio: homeScrub.v / homeScrub.first - 1, abs: null, label: F.timeLabel(homeScrub.t, range) };
   }
   if (pillMode === 'total' && v.gain) return { ratio: v.gain.pct, abs: v.gain.abs, label: 'total' };
   if (range !== '1D' && info && info.moved) {
     const first = info.pts[0][1], last = info.pts[info.pts.length - 1][1];
     if (first > 0) {
-      return { ratio: last / first - 1, abs: info.inUnit ? null : last - first, label: range === 'real' ? `desde ${F.dateLabel(info.pts[0][0])}` : RANGE_LABEL[range] };
+      return { ratio: last / first - 1, abs: info.inUnit ? null : last - first, label: RANGE_LABEL[range] };
     }
   }
   if (!v.day) return null;
@@ -289,7 +288,6 @@ function renderChart(c) {
   const { info, fresh } = chartSeries(c.v, c.u);
   c.info = info;
   $('pchart').classList.toggle('empty', !info);
-  $('chart-empty').hidden = !!info;
   if (info) {
     if (fresh) homeChart.setData(info.pts);
     else if (!homeScrub) homeChart.tick(info.inUnit ? c.v.totalUsd / c.u.usd : c.v.total);
@@ -399,12 +397,17 @@ function renderAlloc(v) {
   if (filter && !v.kinds.some(k => k[0] === filter)) filter = null;
 
   // The legend lives beside the ring, below the bar; the list needs none.
-  // "Objetivo" sits in the legend under the bar, on its own line otherwise.
+  // "Objetivo" sits in the legend under the bar and on its own line under the
+  // list; with the ring it is the middle itself ("total ›"), to save a line.
   const ringCard = $('alloc-ringcard'), btnT = $('btn-targets'), box = $('alloc');
   if (style === 'ring') { if (legend.parentNode !== ringCard) ringCard.append(legend); }
   else if (legend.parentNode !== box) box.insertBefore(legend, ringCard);
-  if (style === 'bar' || style === 'ring') { if (btnT.parentNode !== legend) legend.append(btnT); }
-  else if (btnT.parentNode !== box) box.append(btnT);
+  const seat = style === 'bar' ? legend : style === 'ring' ? $('alloc-ring') : box;
+  if (btnT.parentNode !== seat) {
+    btnT.textContent = style === 'ring' ? '' : 'Objetivo';
+    if (style === 'ring') btnT.setAttribute('aria-label', 'Distribución objetivo'); else btnT.removeAttribute('aria-label');
+    seat.append(btnT);
+  }
   bar.hidden = style !== 'bar';
   tbar.hidden = style !== 'bar' || !t;
   ringCard.hidden = style !== 'ring';
@@ -477,6 +480,8 @@ function paintRing(rows, t, v) {
     svg.append(svgNode('g', { class: 'ring-arcs', transform: `rotate(180 ${RING.c} ${RING.c})` }));
     svg.append(svgNode('g', { class: 'ring-targets', transform: `rotate(180 ${RING.c} ${RING.c})` }));
   }
+  // The thin outer line only exists with a target; without it the arch takes its room.
+  svg.setAttribute('viewBox', t ? '0 0 120 68' : '5 5 110 62.3');
   const glowsG = svg.children[1], arcsG = svg.children[2], targetsG = svg.children[3];
   const live = new Set();
   const held = rows.filter(x => x.value > 0);
@@ -782,7 +787,7 @@ function reorderable(row) {
 function createRow(a) {
   const name = h('div.row-name'), sub = h('div.row-sub'), val = h('div.row-val'), chg = h('div.row-chg');
   const spark = sparkEl();
-  if (H.availability(a) === 'none') spark.style.display = 'none';
+  if (H.availability(a) === 'none') spark.classList.add('none');
   const main = h('div.row-main', { role: 'button', tabIndex: 0 },
     logo(a), h('div.row-mid', null, name, sub), spark, h('div.row-end', null, val, chg));
   const edit = h('button.act.edit', { type: 'button', tabIndex: -1, 'aria-label': 'Editar', html: ICONS.pencil });
@@ -830,6 +835,26 @@ function arranged(rows) {
   return rows.map((r, i) => [r, pos.has(r.a.id) ? pos.get(r.a.id) : order.length + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
 }
 
+/**
+ * Both text columns as wide as their widest row, so the trend lines line up in
+ * the middle. Without room for a line beside the figures, the lines go: a name
+ * may end in "…", a price or an amount may not.
+ */
+function alignColumns(list, rows) {
+  if (!rows.length || !list.clientWidth) return;
+  const widest = (...keys) => Math.ceil(Math.max(0, ...rows.flatMap(r => keys.map(k => r[k].scrollWidth))));
+  const end = widest('val', 'chg'), sub = widest('sub');
+  const css = getComputedStyle(rows[0].val.closest('.row-main'));
+  const room = list.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 3 * parseFloat(css.columnGap) - 41 - end - sub;
+  list.classList.toggle('no-spark', room < 42);
+  const spark = Math.round(Math.min(room, 88, Math.max(42, list.clientWidth * 0.14)));
+  const mid = Math.floor(Math.min(room + sub - spark, Math.max(sub, widest('name'))));
+  for (const [name, w] of [['--mid-w', mid], ['--spark-w', spark], ['--end-w', end]]) {
+    const px = w > 0 ? w + 'px' : '';
+    if (list.style.getPropertyValue(name) !== px) list.style.setProperty(name, px);
+  }
+}
+
 function renderList(v) {
   const list = $('list');
   const rows = arranged(filter ? v.rows.filter(r => r.a.kind === filter) : v.rows);
@@ -847,7 +872,6 @@ function renderList(v) {
   }
 
   const order = [];
-  let longest = 0;
   for (const r of rows) {
     const a = r.a;
     let row = rowMap.get(a.id);
@@ -877,7 +901,6 @@ function renderList(v) {
       else if (a.kind === 'custom' || a.kind === 'retire' || (a.kind === 'cash' && a.sym === ccy())) row.chg.textContent = '';
       else row.chg.textContent = r.q ? F.price(r.q.p * v.rate, ccy()) : a.kind === 'stock' ? 'Sin precio' : 'Cargando';
     }
-    longest = Math.max(longest, row.val.textContent.length);
 
     // The last 24 hours, the same period as the % beside it, and in its colour.
     // Redrawn only when its data or that direction changes.
@@ -890,13 +913,7 @@ function renderList(v) {
     }
     order.push({ row, isNew });
   }
-  // Long amounts leave no room for the trend line on a phone.
-  list.classList.toggle('no-spark', longest > 11 && list.clientWidth < 440);
-  // Every amount column as wide as the widest, so the trend lines line up.
-  let endW = 0;
-  for (const { row } of order) endW = Math.max(endW, row.val.scrollWidth, row.chg.scrollWidth);
-  const endPx = endW ? Math.ceil(endW) + 'px' : '';
-  if (list.style.getPropertyValue('--end-w') !== endPx) list.style.setProperty('--end-w', endPx);
+  alignColumns(list, order.map(o => o.row));
 
   const current = [...list.children];
   const same = current.length === order.length && order.every((o, i) => current[i] === o.row.el);
@@ -971,10 +988,7 @@ function renderWatch(v) {
   for (const [id, row] of watchRows) if (!items.some(a => a.id === id)) { row.el.remove(); watchRows.delete(id); }
   const cur = [...list.children];
   if (cur.length !== order.length || order.some((el, i) => cur[i] !== el)) list.replaceChildren(...order);
-  // same column for the trend lines as in the main list
-  let endW = 0;
-  for (const row of watchRows.values()) endW = Math.max(endW, row.val.scrollWidth, row.chg.scrollWidth);
-  list.style.setProperty('--end-w', endW ? Math.ceil(endW) + 'px' : '');
+  alignColumns(list, [...watchRows.values()]);
 }
 
 /** A followed asset: price, chart, figures; buy it or stop following. */
@@ -2046,7 +2060,7 @@ function sync() {
     .filter(a => !held.has(a.id));
   const watched = state.watch.filter(a => !held.has(a.id));
   P.track([...state.holdings, ...[BTC, XAU].filter(a => !held.has(a.id) && !watched.some(w => w.id === a.id)), ...followed, ...watched]);
-  rangeSeg.set(state.settings.range);
+  rangeSeg.set(homeRange());
 }
 
 $('btn-settings').innerHTML = ICONS.gear;

@@ -26,6 +26,45 @@ for (const alloc of ['bar', 'ring', 'rows']) {
   });
 }
 
+test('trend lines: centred between name and amount, small, in one column, on every size', async () => {
+  const h = await phone(env, { seed: seed(), size: [382, 678] });
+  const { p } = h; await h.wait(2500);
+  const sizes = [];
+  for (const [width, height] of [[360, 740], [382, 678], [430, 932], [466, 678], [669, 951], [951, 669], [1280, 800]]) {
+    await p.setViewportSize({ width, height }); await h.wait(500);
+    const rows = await p.$$eval('#list .row', rs => rs.filter(r => r.querySelector('.spark.on')).map(r => { const q = s => r.querySelector(s).getBoundingClientRect(); return { l: q('.spark').left, w: q('.spark').width, before: q('.spark').left - q('.row-mid').right, after: q('.row-end').left - q('.spark').right }; }));
+    assert.deepEqual(await cut(p), [], `${width}: no text cut`);
+    if (width === 360) { assert.equal(await p.isVisible('#list .spark'), false, 'no room: the figures win'); continue; }
+    assert.equal(rows.length, 3, `${width}: three lines`);
+    assert.equal(new Set(rows.map(r => Math.round(r.l))).size, 1, `${width}: one column`);
+    for (const r of rows) {
+      assert.ok(Math.abs(r.before - r.after) <= 1.5, `${width}: centred, ${r.before} before and ${r.after} after`);
+      assert.ok(r.w >= 42 && r.w <= 88, `${width}: ${r.w} wide`);
+    }
+    sizes.push(rows[0].w);
+  }
+  assert.ok(sizes[3] > sizes[0], `grows with the screen: ${sizes}`);
+  await h.close();
+});
+
+test('open upright: four ranges, and the ring fills its card', async () => {
+  const h = await phone(env, { seed: { holdings: [BTC, ETH, GOLD, CASH], settings: { alloc: 'ring', range: 'real' } }, size: [669, 951] });
+  const { p } = h; await h.wait(2500);
+  assert.deepEqual(await p.$$eval('#prange button', e => e.map(x => x.textContent)), ['1D', '1S', '1M', '1A']);
+  assert.equal(await p.textContent('#prange [aria-checked="true"], #prange [aria-selected="true"], #prange [aria-pressed="true"], #prange .on'), '1D', 'someone who had "Real" on gets 1D');
+  for (const strip of [0, 84]) { // iOS sometimes keeps 84 pt for itself on the right
+    await p.evaluate(s => document.documentElement.style.setProperty('--safe-r', s + 'px'), strip);
+    await p.setViewportSize({ width: 669, height: 950 - strip / 84 }); await h.wait(400);
+    const card = await box(p, '#alloc-ringcard'), ring = await box(p, '#alloc-ring');
+    assert.ok(ring.t - card.t < 24 && card.b - ring.b < 24, `ring ${ring.t}–${ring.b} in card ${card.t}–${card.b}`);
+    assert.deepEqual(await p.$$eval('#alloc-legend .chip', cs => cs.filter(c => c.scrollWidth > c.clientWidth || c.firstChild.getBoundingClientRect().width < 7).map(c => c.textContent)), [], 'legend whole');
+  }
+  await p.tap('#ring-value', { force: true }); await h.wait(900);
+  assert.ok(await p.isVisible('.sheet'), 'the middle opens the target split');
+  assert.deepEqual(h.errors, []);
+  await h.close();
+});
+
 test('closed: the first assets show without scrolling', async () => {
   const h = await phone(env, { seed: seed(), size: [466, 678] });
   await h.wait(2000);

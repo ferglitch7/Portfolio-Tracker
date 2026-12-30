@@ -16,7 +16,7 @@ globalThis.localStorage = {
 
 const F = await import('../js/format.js');
 const S = await import('../js/store.js');
-const { marketSeries, realSeries, priceAt, rangeForSpan, GRID } = await import('../js/series.js');
+const { marketSeries, priceAt, GRID } = await import('../js/series.js');
 const { thin } = await import('../js/snapshots.js');
 const { plan, suggest } = await import('../js/targets.js');
 
@@ -129,18 +129,10 @@ test('market series: display currency, missing quotes and units', () => {
   assert.equal(marketSeries({ ...base, unit: { asset: gold, usd: 4100 } }).inUnit, false);
 });
 
-test('priceAt and rangeForSpan', () => {
+test('priceAt', () => {
   assert.equal(priceAt(hist.b, now - 2 * DAY), 50000);
   assert.equal(priceAt(hist.b, now - DAY + 1.5 * HOUR), hist.b[1][1]);
   assert.equal(priceAt(hist.b, now + DAY), 100000);
-  assert.deepEqual([2 * HOUR, 3 * DAY, 20 * DAY, 200 * DAY].map(rangeForSpan), ['1D', '1S', '1M', '1A']);
-});
-
-test('real series needs an hour of records and ends on the live balance', () => {
-  const none = realSeries({ snaps: [[now - 10 * 60e3, 500]], now, liveUsd: 510, rate: 1, unit: null, peek: () => null });
-  assert.equal(none, null);
-  const r = realSeries({ snaps: [[now - 3 * DAY, 400], [now - DAY, 450]], now, liveUsd: 510, rate: 2, unit: null, peek: () => null });
-  assert.deepEqual(r.pts.map(p => p[1]), [800, 900, 1020]);
 });
 
 test('snapshots thin out with age and keep the newest', () => {

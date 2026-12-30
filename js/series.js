@@ -4,8 +4,7 @@
 // The market ranges (1D, 1S, 1M, 1A) answer "what would today's positions have
 // been worth?": current quantities times each asset's past price. Recorded
 // trades are left out on purpose: a buy would show as a rise and the change
-// would stop measuring performance. The 'real' range is different: it replays the
-// values the app actually recorded while it was open.
+// would stop measuring performance.
 
 export const GRID = 120;
 
@@ -64,12 +63,6 @@ export function marketSeries({ range, span, now, holdings, quoteOf, peek, rate, 
   return { pts, missing, inUnit: !!div, moved };
 }
 
-/** Which market range's history is fine enough to convert values across `span`. */
-export function rangeForSpan(span) {
-  const day = 86400e3;
-  return span <= day ? '1D' : span <= 7 * day ? '1S' : span <= 30 * day ? '1M' : '1A';
-}
-
 function unitDivisor(unit, times, peek, range) {
   if (!unit) return null;
   const h = peek(unit.asset, range);
@@ -80,19 +73,4 @@ function unitDivisor(unit, times, peek, range) {
   for (let i = 0; i < times.length; i++) div[i] = priceAt(h.pts, times[i]);
   div[times.length - 1] = unit.usd;
   return div;
-}
-
-/**
- * snaps: [[t, usd]] recorded balances. Returns null until there is enough to
- * draw (two points at least an hour apart).
- */
-export function realSeries({ snaps, now, liveUsd, rate, unit, peek }) {
-  if (!snaps.length || now - snaps[0][0] < 3600e3) return null;
-  const all = snaps.filter(s => s[0] < now - 60e3);
-  all.push([now, liveUsd]);
-  if (all.length < 2) return null;
-  const times = Float64Array.from(all, s => s[0]);
-  const div = unitDivisor(unit, times, peek, rangeForSpan(now - all[0][0]));
-  const pts = all.map((s, i) => [s[0], div ? s[1] / div[i] : s[1] * rate]);
-  return { pts, missing: [], inUnit: !!div, moved: true };
 }

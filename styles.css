@@ -307,12 +307,20 @@ svg { display: block; }
   will-change: transform;
 }
 .row-main:active { background: color-mix(in srgb, var(--card) 88%, var(--label) 12%); }
-.row-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.row-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.row-mid > * { max-width: 100%; }
 .spark { flex: none; width: 52px; height: 24px; overflow: visible; opacity: 0; transition: opacity 0.5s; }
 .spark.on { opacity: 1; }
 .spark path { stroke: var(--up); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .spark.down path { stroke: var(--down); }
-.no-spark .spark { display: none; }
+/* One rule for every screen: the names take what they need, the trend line sits
+   in the middle of what is left before the amounts, and its size follows the
+   width of the list. alignColumns() measures and sets the widths; no-spark means
+   the figures leave no room for a line. */
+.row .spark { width: var(--spark-w, 52px); margin: 0 auto; }
+.row .spark.none, .no-spark .row .spark { display: none; }
+.list:not(.no-spark) .row-mid { flex: 0 1 var(--mid-w, 110px); }
+.spark.none + .row-end { margin-left: auto; }
 .row-end { flex: none; min-width: var(--end-w, 0px); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .row-name { font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-sub { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -694,7 +702,6 @@ button.field:active { background: var(--fill); }
 .chart.pchart { height: 164px; touch-action: pan-y; }
 .pchart .chart-dot { stroke: var(--bg); }
 .pchart.empty { display: none; }
-.chart-empty { height: 164px; display: grid; place-items: center; padding: 0 28px; text-align: center; text-wrap: balance; font-size: 13px; color: var(--label-2); }
 .chart-note { align-self: flex-start; max-width: 100%; padding: 0 2px; font-size: 11px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 .chart-note[data-action="1"] { color: var(--tint); cursor: pointer; }
 
@@ -981,8 +988,8 @@ input.field-input, .search-input, .stepper-input { font-size: 16px; }
 html.locked #app { visibility: hidden; }
 
 /* ---- allocation styles (Ajustes → Distribución): ring and list ---- */
-.alloc-card { display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 12px; }
-.ring { position: relative; width: 120px; height: 70px; flex: none; }
+.alloc-card { display: flex; align-items: center; gap: 12px; padding: 13px 14px 11px 12px; container-type: inline-size; }
+.ring { position: relative; width: 114px; aspect-ratio: 120 / 68; flex: none; }
 .ring-glows { display: none; } /* flat, no halo: cleaner and lighter */
 .ring-svg { width: 100%; height: 100%; overflow: visible; shape-rendering: geometricPrecision; }
 .ring-glow { fill: none; stroke-linecap: round; opacity: 0.45; transition: stroke-dasharray 0.7s var(--ease), stroke-dashoffset 0.7s var(--ease), opacity 0.3s; }
@@ -998,7 +1005,11 @@ html.locked #app { visibility: hidden; }
 .ring-mid span { display: block; font-size: 10px; color: var(--label-2); margin-top: 1px; }
 .alloc-card .alloc-legend { flex-direction: column; flex-wrap: nowrap; gap: 7px; flex: 1; min-width: 0; }
 .alloc-card .alloc-legend .chip { width: 100%; justify-content: flex-start; font-size: 13px; }
-.alloc-card .alloc-legend .chip.ghost { width: auto; align-self: flex-end; margin: 1px 0 -2px; font-size: 12px; }
+/* the middle of the ring opens the target split */
+.ring > #btn-targets { position: absolute; left: 22%; right: 22%; bottom: -8px; height: 52px; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 12px; }
+.ring > #btn-targets:active { background: var(--fill); }
+.ring-mid span::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 4px; border: solid var(--tint); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); vertical-align: 1px; }
+@container (min-width: 262px) { .ring { width: 142px; margin-right: 6px; } .ring-mid b { font-size: 18px; } .ring-mid span { font-size: 11px; } }
 .alloc-card .alloc-legend .chip span { flex: 1; text-align: left; }
 .alloc-card .alloc-legend .chip b { order: 2; }
 .alloc-card .alloc-legend .chip em { order: 1; }
@@ -1226,7 +1237,6 @@ html.locked #app { visibility: hidden; }
 
 @media (max-width: 400px) {
   .row-main { gap: 9px; }
-  .row .spark { width: 42px; }
 }
 
 @media (min-width: 600px) {
@@ -1263,12 +1273,11 @@ html.locked #app { visibility: hidden; }
   .sheet-backdrop { background: rgba(0, 0, 0, 0.28); }
 }
 
-/* Two narrow panes (closed, on its side): names and prices before trend lines. */
+/* Two narrow panes (closed, on its side). */
 @media (min-width: 640px) and (max-width: 759px) and (orientation: landscape) {
   .shell { padding: 0 16px; }
   .shell:not(:has(> .empty:not([hidden]))) { column-gap: 28px; }
   .row-main { padding-left: 12px; padding-right: 12px; gap: 9px; }
-  .row .spark { display: none; }
   .perf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chart.pchart { height: 130px; }
 }

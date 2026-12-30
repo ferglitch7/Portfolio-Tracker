@@ -111,9 +111,8 @@ hicieran, una compra se vería como subida y el % dejaría de medir rendimiento.
 Un activo sin histórico se mantiene plano y se
 nombra bajo el gráfico.
 
-El rango **Real** dibuja el balance que la app registró de verdad (una foto
-cada media hora mientras está abierta), así que empieza vacío y se llena con el
-uso.
+La app también registra el balance de verdad (una foto cada media hora mientras
+está abierta) y lo incluye en las copias, aunque desde la 3.3 no se dibuja.
 
 ## Meta
 
