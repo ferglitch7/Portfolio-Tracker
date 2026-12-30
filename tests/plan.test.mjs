@@ -44,5 +44,6 @@ test('data file: finished months only, no holes or broken prices', () => {
   assert.match(d.end, /^20\d\d-\d\d$/);
   assert.equal(d.closes['crypto:bitcoin'].length, 121);
   assert.equal(d.closes['metal:XAU'].length, 121);
+  assert.equal(d.closes['crypto:ripple'].length, 121, 'XRP has its ten years');
   for (const [k, c] of Object.entries(d.closes)) assert.ok(c.length > 24 && c.length <= 121 && c.every(v => v > 0), k);
 });

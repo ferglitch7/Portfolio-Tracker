@@ -1,0 +1,28 @@
+# Early each month: refresh data/monthly.json (month-end closes for the goal's
+# projection). It tries on several days and does nothing once it is up to date.
+# Runs on GitHub, never on the owner's computer.
+name: Cierres mensuales
+on:
+  schedule:
+    - cron: '41 7 2-6 * *'
+  workflow_dispatch:
+  push:
+    paths: ['tools/make-monthly.mjs', '.github/workflows/monthly.yml']
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # A change to the script itself is checked by fetching everything again.
+      - run: node tools/make-monthly.mjs ${{ github.event_name == 'push' && '--force' || '' }}
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/monthly.json
+          git diff --cached --quiet || (git commit -m "Cierres mensuales $(date -u +%m/%d/%Y)" && git push)
