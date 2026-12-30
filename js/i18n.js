@@ -48,8 +48,8 @@ const EN = new Map(Object.entries({
   // home
   'Añadir activo': 'Add asset', 'Balance total': 'Total balance',
   'Balance. Toca para cambiar de unidad, mantén pulsado para ocultarlo': 'Balance. Tap to change the unit, hold to hide it',
-  'Cuánto pesa cada activo': 'How much each asset weighs', 'del total': 'of total',
-  'Con la pantalla abierta, cada fila muestra qué parte de tu portfolio es ese activo.': 'With the screen open, each row shows how much of your portfolio that asset is.',
+  'Tendencias centradas': 'Centred trend lines',
+  'La línea de 24 horas de cada activo queda en el centro de su fila y se ajusta al ancho de la pantalla.': 'Each asset\'s 24-hour line now sits in the middle of its row and adapts to the width of the screen.',
   'Anillo mejor aprovechado': 'A better use of the ring',
   'Toca el total, en el centro, para poner o ver tu distribución objetivo.': 'Tap the total, in the middle, to set or see your target split.',
   'Evolución': 'History',

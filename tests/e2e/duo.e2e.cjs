@@ -26,7 +26,28 @@ for (const alloc of ['bar', 'ring', 'rows']) {
   });
 }
 
-test('open upright: the rows read as a table and the ring fills its card', async () => {
+test('trend lines: centred between name and amount, small, in one column, on every size', async () => {
+  const h = await phone(env, { seed: seed(), size: [382, 678] });
+  const { p } = h; await h.wait(2500);
+  const sizes = [];
+  for (const [width, height] of [[360, 740], [382, 678], [430, 932], [466, 678], [669, 951], [951, 669], [1280, 800]]) {
+    await p.setViewportSize({ width, height }); await h.wait(500);
+    const rows = await p.$$eval('#list .row', rs => rs.filter(r => r.querySelector('.spark.on')).map(r => { const q = s => r.querySelector(s).getBoundingClientRect(); return { l: q('.spark').left, w: q('.spark').width, before: q('.spark').left - q('.row-mid').right, after: q('.row-end').left - q('.spark').right }; }));
+    assert.deepEqual(await cut(p), [], `${width}: no text cut`);
+    if (width === 360) { assert.equal(await p.isVisible('#list .spark'), false, 'no room: the figures win'); continue; }
+    assert.equal(rows.length, 3, `${width}: three lines`);
+    assert.equal(new Set(rows.map(r => Math.round(r.l))).size, 1, `${width}: one column`);
+    for (const r of rows) {
+      assert.ok(Math.abs(r.before - r.after) <= 1.5, `${width}: centred, ${r.before} before and ${r.after} after`);
+      assert.ok(r.w >= 42 && r.w <= 88, `${width}: ${r.w} wide`);
+    }
+    sizes.push(rows[0].w);
+  }
+  assert.ok(sizes[3] > sizes[0], `grows with the screen: ${sizes}`);
+  await h.close();
+});
+
+test('open upright: four ranges, and the ring fills its card', async () => {
   const h = await phone(env, { seed: { holdings: [BTC, ETH, GOLD, CASH], settings: { alloc: 'ring', range: 'real' } }, size: [669, 951] });
   const { p } = h; await h.wait(2500);
   assert.deepEqual(await p.$$eval('#prange button', e => e.map(x => x.textContent)), ['1D', '1S', '1M', '1A']);
@@ -34,13 +55,6 @@ test('open upright: the rows read as a table and the ring fills its card', async
   for (const strip of [0, 84]) { // iOS sometimes keeps 84 pt for itself on the right
     await p.evaluate(s => document.documentElement.style.setProperty('--safe-r', s + 'px'), strip);
     await p.setViewportSize({ width: 669, height: 950 - strip / 84 }); await h.wait(400);
-    const rows = await p.$$eval('#list .row', rs => rs.map(r => ['.row-mid', '.spark', '.row-share', '.row-end'].map(s => { const q = r.querySelector(s).getBoundingClientRect(); return [Math.round(q.left), Math.round(q.right)]; })));
-    assert.equal(rows.length, 4);
-    for (const r of rows) assert.deepEqual(r, rows[0], 'four columns, the same in every row');
-    const gaps = [0, 1, 2].map(i => rows[0][i + 1][0] - rows[0][i][1]);
-    assert.ok(Math.max(...gaps) - Math.min(...gaps) <= 3 && gaps[0] > 24, `even gaps: ${gaps}`);
-    assert.ok(rows[0][1][1] - rows[0][1][0] <= 80, 'the trend line stays small');
-    assert.match(await p.textContent('#list .row:has-text("Cash") .row-share'), /^\d+\s?%del total$/);
     const card = await box(p, '#alloc-ringcard'), ring = await box(p, '#alloc-ring');
     assert.ok(ring.t - card.t < 24 && card.b - ring.b < 24, `ring ${ring.t}–${ring.b} in card ${card.t}–${card.b}`);
     assert.deepEqual(await p.$$eval('#alloc-legend .chip', cs => cs.filter(c => c.scrollWidth > c.clientWidth || c.firstChild.getBoundingClientRect().width < 7).map(c => c.textContent)), [], 'legend whole');

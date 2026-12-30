@@ -313,20 +313,14 @@ svg { display: block; }
 .spark.on { opacity: 1; }
 .spark path { stroke: var(--up); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .spark.down path { stroke: var(--down); }
-.no-spark .spark { display: none; }
-.spark.none, .row-share { display: none; }
-/* A wide list reads as a table: asset, trend, weight in the portfolio, value.
-   The columns share the free space evenly; the trend line stays small. */
-.list { container-type: inline-size; }
-@container (min-width: 480px) {
-  .row-mid { flex: none; width: var(--mid-w, 110px); max-width: 45%; }
-  .row .spark { width: 76px; margin-left: auto; }
-  .spark.none { display: block; }
-  .spark:has(+ .row-end) { margin-right: auto; }
-  .row-share { flex: none; width: 58px; margin: 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-variant-numeric: tabular-nums; }
-  .row-share b { font-weight: 500; }
-  .row-share span { font-size: 12px; color: var(--label-2); white-space: nowrap; }
-}
+/* One rule for every screen: the names take what they need, the trend line sits
+   in the middle of what is left before the amounts, and its size follows the
+   width of the list. alignColumns() measures and sets the widths; no-spark means
+   the figures leave no room for a line. */
+.row .spark { width: var(--spark-w, 52px); margin: 0 auto; }
+.row .spark.none, .no-spark .row .spark { display: none; }
+.list:not(.no-spark) .row-mid { flex: 0 1 var(--mid-w, 110px); }
+.spark.none + .row-end { margin-left: auto; }
 .row-end { flex: none; min-width: var(--end-w, 0px); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .row-name { font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-sub { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -1243,7 +1237,6 @@ html.locked #app { visibility: hidden; }
 
 @media (max-width: 400px) {
   .row-main { gap: 9px; }
-  .row .spark { width: 42px; }
 }
 
 @media (min-width: 600px) {
@@ -1280,12 +1273,11 @@ html.locked #app { visibility: hidden; }
   .sheet-backdrop { background: rgba(0, 0, 0, 0.28); }
 }
 
-/* Two narrow panes (closed, on its side): names and prices before trend lines. */
+/* Two narrow panes (closed, on its side). */
 @media (min-width: 640px) and (max-width: 759px) and (orientation: landscape) {
   .shell { padding: 0 16px; }
   .shell:not(:has(> .empty:not([hidden]))) { column-gap: 28px; }
   .row-main { padding-left: 12px; padding-right: 12px; gap: 9px; }
-  .row .spark { display: none; }
   .perf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chart.pchart { height: 130px; }
 }
