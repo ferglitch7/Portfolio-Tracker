@@ -50,7 +50,10 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
   derecha. Prueba: `tests/e2e/duo.e2e.cjs`. Cerrado e instalada, la cámara, la hora y la
   batería van en una franja a la derecha (84 px, hasta y≈152; visto en captura del dueño,
   12/2026): nada que se toque puede quedar ahí. Otras veces iOS las pone en una banda
-  arriba (82 px, clase `top-band`): ahí va el balance al bajar.
+  arriba (82 px, clase `top-band`): ahí va el balance al bajar. Con una llamada o el GPS
+  activos la franja derecha crece hasta y≈250 y la web no puede saberlo: por eso el gráfico
+  termina antes de ella. Cerrado, los cuatro primeros activos caben sin bajar (prueba en `duo`).
+- Safari redondea los anchos de texto hacia abajo: al medir texto con `scrollWidth`, dejar 2 px.
 - Distribución: Barra (por defecto), Anillo o Lista (Ajustes). En el anillo, «Objetivo» se abre
   tocando el total del centro. Abierto en vertical, iOS a veces reserva 84 px a la derecha (la
   lista mide 537 en vez de 621): probar los dos anchos.

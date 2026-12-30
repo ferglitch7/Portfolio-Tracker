@@ -842,7 +842,9 @@ function arranged(rows) {
  */
 function alignColumns(list, rows) {
   if (!rows.length || !list.clientWidth) return;
-  const widest = (...keys) => Math.ceil(Math.max(0, ...rows.flatMap(r => keys.map(k => r[k].scrollWidth))));
+  // scrollWidth is rounded, down in Safari: without the 2 px, the last
+  // character of a price turns into "…".
+  const widest = (...keys) => 2 + Math.max(0, ...rows.flatMap(r => keys.map(k => r[k].scrollWidth)));
   const end = widest('val', 'chg'), sub = widest('sub');
   const css = getComputedStyle(rows[0].val.closest('.row-main'));
   const room = list.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 3 * parseFloat(css.columnGap) - 41 - end - sub;

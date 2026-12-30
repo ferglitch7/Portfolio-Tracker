@@ -47,6 +47,17 @@ test('trend lines: centred between name and amount, small, in one column, on eve
   await h.close();
 });
 
+test('figures stay whole when the browser rounds text widths down, as Safari does', async () => {
+  const h = await phone(env, { seed: seed(), size: [466, 678], extra: () => {
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth');
+    Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get() { return d.get.call(this) - 1; } });
+  } });
+  await h.wait(2500);
+  const tight = await h.p.$$eval('#list .row-sub:not([hidden])', els => els.filter(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.01; }).map(e => e.textContent));
+  assert.deepEqual(tight, []);
+  await h.close();
+});
+
 test('open upright: four ranges, and the ring fills its card', async () => {
   const h = await phone(env, { seed: { holdings: [BTC, ETH, GOLD, CASH], settings: { alloc: 'ring', range: 'real' } }, size: [669, 951] });
   const { p } = h; await h.wait(2500);
@@ -139,6 +150,8 @@ test('closed and installed: nothing to tap or read sits under the camera, clock 
   const under = sel => p.$$eval(sel, els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > 466 - 84 && r.top < 152 && r.bottom > 0; }).map(e => e.id || e.className));
   assert.deepEqual(await under('#btn-add, #btn-settings, #balance, #change, #pchart'), []);
   assert.equal(Math.round((await box(p, '#list')).r), 450, 'the list keeps the full width');
+  assert.ok((await box(p, '#pchart')).r <= 466 - 84, 'the chart ends before the strip, which grows to 250 px with a call');
+  assert.ok((await box(p, '#list .row:nth-child(4)')).b <= 678, 'four assets show without scrolling');
   await p.tap('#btn-add'); await h.wait(900);
   assert.deepEqual(await under('.sheet button, .sheet input'), [], 'add sheet');
   await p.keyboard.press('Escape'); await h.wait(900);

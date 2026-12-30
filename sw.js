@@ -1,7 +1,7 @@
 // Offline shell: the app's own files are cached so it opens without a
 // connection (showing the last known prices). Price and logo requests to other
 // hosts are never touched.
-const CACHE = 'portfolio-v47';
+const CACHE = 'portfolio-v48';
 const SHELL = [
   './', 'index.html', 'styles.css', 'fonts/inter.woff2', 'manifest.webmanifest',
   'js/main.js', 'js/store.js', 'js/prices.js', 'js/format.js', 'js/catalog.js', 'js/catalog-data.js',

@@ -1229,10 +1229,15 @@ html.locked #app { visibility: hidden; }
 .pane { display: contents; }
 
 @media (max-width: 599px) and (max-height: 720px) {
-  .shell { gap: 14px; }
-  .chart.pchart { height: 124px; }
-  .balance { font-size: 46px; }
-  .row-main { min-height: 60px; padding-top: 9px; padding-bottom: 9px; }
+  .shell { gap: 12px; }
+  .chart.pchart { height: 110px; }
+  .balance, .balance[data-size="m"] { font-size: 40px; }
+  .balance[data-size="s"] { font-size: 34px; }
+  .balance[data-size="xs"] { font-size: 28px; }
+  .row-main { min-height: 57px; padding-top: 8px; padding-bottom: 8px; }
+  .alloc-card { padding-top: 11px; padding-bottom: 9px; }
+  .alloc-card .ring { width: 120px; }
+  .alloc-card .ring-mid b { font-size: 15px; }
 }
 
 @media (max-width: 400px) {
@@ -1304,6 +1309,9 @@ html.locked #app { visibility: hidden; }
   .installed .scroll { padding-right: 0; }
   .installed :is(.top, .hero) { padding-right: var(--safe-r); }
   .installed .sheet { padding-right: var(--safe-r); }
+  /* With a call or directions on, iOS makes the strip taller (to about 250 px)
+     and says nothing: the chart ends before it, or its latest price is hidden. */
+  .installed .chart.pchart { margin-right: var(--safe-r); }
   .installed .nav { padding-right: var(--safe-r); }
   /* What scrolls up under the clock fades out instead of mixing with it. */
   .installed .nav::after {
