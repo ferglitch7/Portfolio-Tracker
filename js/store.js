@@ -22,7 +22,7 @@ const defaults = () => ({
     theme: 'auto',   // 'auto' (follow the iPhone), 'light' or 'dark'
     lang: null,      // 'es' or 'en'; null until chosen (see i18n.js)
     order: null,     // asset ids in the order the user arranged them, or null to sort by value
-    goal: null,      // { name, amount, ccy, monthly, rate, seen } or null
+    goal: null,      // { name, amount, ccy, monthly, rate, seen, plan, inflation: { on, rate } } or null
   },
 });
 

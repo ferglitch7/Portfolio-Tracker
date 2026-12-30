@@ -71,8 +71,12 @@ const EN = new Map(Object.entries({
   'Con aporte 0 y sin crecimiento no llegas. Prueba con un aporte mensual.': 'With no contribution and no growth you never get there. Try a monthly contribution.',
   'Con': 'With', 'Ya llegas sin aportar': 'You get there without contributing', 'Crear meta': 'Create goal', 'Quitar meta': 'Remove goal',
   'Rentabilidad supuesta': 'Assumed return',
-  'La proyección usa la rentabilidad que elijas; no es una predicción. Como referencia, una cartera diversificada de acciones ha rendido históricamente alrededor de 7 % al año descontando inflación, con años muy negativos de por medio.':
-    'The projection uses the return you choose; it is not a prediction. For reference, a diversified stock portfolio has historically returned about 7 % a year after inflation, with some very negative years along the way.',
+  'La proyección usa la rentabilidad que elijas; no es una predicción. Como referencia, una cartera diversificada de acciones ha rendido históricamente alrededor de 10 % al año (7 % descontando inflación), con años muy negativos de por medio.':
+    'The projection uses the return you choose; it is not a prediction. For reference, a diversified stock portfolio has historically returned about 10 % a year (7 % after inflation), with some very negative years along the way.',
+  'En dinero de hoy': "In today's money", 'Inflación anual': 'Yearly inflation',
+  'Una meta más real': 'A more honest goal', 'Reparte tu aporte entre tus activos y mira tres fechas, calculadas con sus precios de los últimos 3, 5 o 10 años.': 'Split your contribution between your assets and see three dates, worked out from their prices over the last 3, 5 or 10 years.',
+  'La inflación cuenta': 'Inflation counts', 'La meta mantiene lo que tu dinero compra hoy. Puedes cambiar el 3 % o apagarlo.': 'The goal keeps what your money buys today. You can change the 3 % or switch it off.',
+  'Ponle nombre': 'Name it', 'Toca el título de la meta para cambiarlo.': "Tap the goal's title to change it.",
   'Con históricos': 'From history', 'Con un % fijo': 'Fixed %', 'Años de historia que se usan': 'Years of history used', 'Reparto del aporte': 'Contribution split', 'Fuera del plan': 'Out of the plan',
   '3 años': '3 years', '5 años': '5 years', '10 años': '10 years', 'CAGR': 'CAGR', 'Peor caída': 'Worst fall', 'Rinde': 'Yields', '% al año': '% a year', 'Quitar': 'Remove', 'Incluir': 'Include',
   'Si va bien': 'If it goes well', 'Caso medio': 'Middle case', 'Si va mal': 'If it goes badly', '1 de cada 10 llega antes': '1 in 10 gets there sooner', '5 de cada 10': '5 in 10', '9 de cada 10': '9 in 10', 'Más de 60 años': 'Over 60 years', 'Entre mal y bien': 'From badly to well',
@@ -208,6 +212,7 @@ const PATTERNS = [
   [/^Saldo actualizado el (.+)\.$/, (_, d) => `Balance updated on ${d}.`],
   [/^Próximo abono el (.+): unos (.+)\. Se suma solo al saldo cada mes\.$/, (_, d, v) => `Next credit on ${d}: about ${v}. It is added to the balance every month.`],
   [/^Versión (.+?)( · )?$/, (_, v, dot) => `Version ${v}${dot || ''}`],
+  [/^Para comprar lo que hoy compras con (.+), en (\d{4}) necesitarás (.+)\.$/, (_, a, y, b) => `To buy what ${a} buys today, in ${y} you will need ${b}.`],
   [/^Caso medio: (.+)$/, (_, w) => `Middle case: ${w}`],
   [/^Sin repartir: (.+)$/, (_, p) => `Not assigned: ${p}`],
   [/^Sin (\d+) años de datos$/, (_, n) => `Less than ${n} years of data`],

@@ -66,6 +66,7 @@ Lee esto antes de tocar nada. Resume lo que se decidió en sesiones anteriores.
   de 86 activos: Yahoo Finance y, antes de 12/2017, Coin Metrics). Lo actualiza la Action mensual
   `.github/workflows/monthly.yml` (aprobada por el dueño, 12/2026) con `tools/make-monthly.mjs`. La app
   **nunca elige el reparto**: lo pone el dueño. XRP empieza fuera del plan porque él lo pidió.
+  La meta cuenta la inflación (3 % al año, se cambia o se apaga): el gráfico va en dinero de hoy.
 - `PENDIENTES.md`: ideas acordadas que faltan (p. ej. Crédito) y otras propuestas.
 - `promo/`: video 3D promocional (vertical 1080×1920) y su imagen fija, con un
   portfolio de ejemplo. `tools/promo/`: scripts que los generan (capturas en

@@ -19,18 +19,24 @@ export function futureValue(pv, c, annual, n) {
   return pv * g + c * (g - 1) / i;
 }
 
+/** What costs 1 today costs this much after n months. `yearly` is 0.03 for 3 %. */
+export function priceLevel(yearly, n) {
+  return Math.pow(1 + (yearly || 0), n / 12);
+}
+
 /**
  * Months until the goal is reached, or null if it never is within 100 years.
- * 0 when it already is.
+ * 0 when it already is. With inflation, the goal keeps today's buying power,
+ * so the amount to reach grows; the contribution stays the same in money.
  */
-export function monthsToGoal(pv, goal, c, annual) {
+export function monthsToGoal(pv, goal, c, annual, inflation = 0) {
   if (pv >= goal) return 0;
   const i = monthlyRate(annual);
-  if (Math.abs(i) < 1e-12) return c > 0 ? Math.ceil((goal - pv) / c) : null;
+  if (Math.abs(i) < 1e-12 && !inflation) return c > 0 ? Math.ceil((goal - pv) / c) : null;
   let v = pv;
   for (let n = 1; n <= MAX_MONTHS; n++) {
     v = v * (1 + i) + c;
-    if (v >= goal) return n;
+    if (v >= goal * priceLevel(inflation, n)) return n;
     if (v <= 0 && c <= 0) return null;
   }
   return null;
@@ -66,16 +72,24 @@ export function milestones(goal) {
   return [...below.slice(-6), goal];
 }
 
+/** n monthly contributions of c, each counted at what it is worth today. */
+export function paidIn(c, inflation, n) {
+  if (!inflation) return c * n;
+  const q = 1 / priceLevel(inflation, 1);
+  return c * q * (1 - Math.pow(q, n)) / (1 - q);
+}
+
 /**
  * Yearly points for a projection chart: what you put in versus what the
- * portfolio would be worth. [{ month, contributed, value }]
+ * portfolio would be worth, in today's money. [{ month, contributed, value }]
  */
-export function projection(pv, goal, c, annual, months) {
+export function projection(pv, goal, c, annual, months, inflation = 0) {
   const out = [];
   const n = Math.max(12, Math.min(months ?? 360, MAX_MONTHS));
   const step = Math.max(1, Math.round(n / 40));
-  for (let m = 0; m <= n; m += step) out.push({ month: m, contributed: pv + c * m, value: futureValue(pv, c, annual, m) });
-  if (out[out.length - 1].month !== n) out.push({ month: n, contributed: pv + c * n, value: futureValue(pv, c, annual, n) });
+  const at = m => ({ month: m, contributed: pv + paidIn(c, inflation, m), value: futureValue(pv, c, annual, m) / priceLevel(inflation, m) });
+  for (let m = 0; m <= n; m += step) out.push(at(m));
+  if (out[out.length - 1].month !== n) out.push(at(n));
   return out;
 }
 

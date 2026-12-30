@@ -10,6 +10,8 @@
 // It answers "if the coming years look like a shuffle of these past ones".
 // It cannot know anything that did not happen inside that window.
 
+import { priceLevel, paidIn } from './goal-math.js';
+
 export const YEARS = [3, 5, 10];
 export const MIN_MONTHS = 24;
 export const LIMIT = 60 * 12; // stop looking after 60 years
@@ -47,9 +49,10 @@ const quantile = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(q 
  * yearly rate for what has no market history).
  * Returns the month the goal is reached in the bad, middle and good case
  * (9, 5 and 1 of every 10 futures are there by then; null = not in 60 years),
- * and the band of values for the chart.
+ * and the band of values for the chart, in today's money. With inflation the
+ * amount to reach grows, so the goal keeps today's buying power.
  */
-export function simulate(parts, goal, years) {
+export function simulate(parts, goal, years, inflation = 0) {
   const moving = parts.filter(p => p.closes);
   const months = Math.min(years * 12, ...moving.map(p => p.closes.length - 1));
   const steps = parts.map(p => {
@@ -79,9 +82,10 @@ export function simulate(parts, goal, years) {
     }
   };
 
+  const level = Array.from({ length: LIMIT + 1 }, (_, m) => priceLevel(inflation, m));
   const hits = new Array(RUNS).fill(Infinity);
   if (start >= goal) hits.fill(0);
-  else run(LIMIT, (r, m, sum) => { if (sum < goal) return true; hits[r] = m; return false; });
+  else run(LIMIT, (r, m, sum) => { if (sum < goal * level[m]) return true; hits[r] = m; return false; });
   hits.sort((a, b) => a - b);
   const when = q => { const m = quantile(hits, q); return Number.isFinite(m) ? m : null; };
   const good = when(0.1), mid = when(0.5), bad = when(0.9);
@@ -92,11 +96,11 @@ export function simulate(parts, goal, years) {
   const marks = [];
   for (let m = gap; m <= span; m += gap) marks.push(m);
   const at = new Map(marks.map(m => [m, new Array(RUNS)]));
-  run(marks[marks.length - 1], (r, m, sum) => { const a = at.get(m); if (a) a[r] = sum; });
+  run(marks[marks.length - 1], (r, m, sum) => { const a = at.get(m); if (a) a[r] = sum / level[m]; });
   const band = [{ month: 0, contributed: start, low: start, value: start, high: start }];
   for (const m of marks) {
     const a = at.get(m).sort((x, y) => x - y);
-    band.push({ month: m, contributed: start + paid * m, low: quantile(a, 0.1), value: quantile(a, 0.5), high: quantile(a, 0.9) });
+    band.push({ month: m, contributed: start + paidIn(paid, inflation, m), low: quantile(a, 0.1), value: quantile(a, 0.5), high: quantile(a, 0.9) });
   }
   return { good, mid, bad, months, band };
 }
@@ -106,7 +110,8 @@ export function simulate(parts, goal, years) {
  * months. `monthly` in each part is its fraction of the contribution (0 to 1).
  * Each path is linear in the contribution, so one pass is enough.
  */
-export function neededFor(parts, goal, years, n) {
+export function neededFor(parts, goal, years, n, inflation = 0) {
+  goal *= priceLevel(inflation, n);
   const moving = parts.filter(p => p.closes);
   const months = Math.min(years * 12, ...moving.map(p => p.closes.length - 1));
   const next = random(20261230), need = [];

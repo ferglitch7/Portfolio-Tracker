@@ -30,6 +30,13 @@ export function loadMonthly(fn) {
   return false;
 }
 
+/** Yearly inflation the goal is protected from (0.03), or 0 when switched off. */
+export function inflationOf(g) {
+  const i = g.inflation;
+  return i && i.on === false ? 0 : (i?.rate ?? INFLATION) / 100;
+}
+export const INFLATION = 3; // % a year, about the long-run average in the US
+
 export function planOf(g) { return { ...DEFAULT, ...(g.plan || {}) }; }
 
 function closesOf(a) {
@@ -69,18 +76,18 @@ const memo = new Map();
 /** The projection, remembered until the plan changes or values move by about 0.5 %. */
 export function projectPlan(g, v, k) {
   const L = lines(g, v, k), parts = partsOf(g, L);
-  const key = JSON.stringify([g.amount, L.plan.years, parts.map((p, i) => [i, Math.round(Math.log(p.value + 1) * 200), Math.round(p.monthly * 100), p.rate, p.closes ? 1 : 0]), L.inside.map(x => x.a.id)]);
+  const key = JSON.stringify([g.amount, inflationOf(g), L.plan.years, parts.map((p, i) => [i, Math.round(Math.log(p.value + 1) * 200), Math.round(p.monthly * 100), p.rate, p.closes ? 1 : 0]), L.inside.map(x => x.a.id)]);
   let out = memo.get(key);
   if (!out) {
     if (memo.size > 12) memo.clear();
-    memo.set(key, out = simulate(parts, g.amount, L.plan.years));
+    memo.set(key, out = simulate(parts, g.amount, L.plan.years, inflationOf(g)));
   }
   return out;
 }
 
 export function neededPlan(g, v, k, months) {
   const L = lines(g, v, k);
-  return neededFor(partsOf({ ...g, monthly: 100 }, L).map(p => ({ ...p, monthly: p.monthly / 100 })), g.amount, L.plan.years, months);
+  return neededFor(partsOf({ ...g, monthly: 100 }, L).map(p => ({ ...p, monthly: p.monthly / 100 })), g.amount, L.plan.years, months, inflationOf(g));
 }
 
 export function dataEnd() {

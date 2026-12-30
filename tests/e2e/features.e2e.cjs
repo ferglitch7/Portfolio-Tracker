@@ -156,10 +156,15 @@ test('goal plan: split of the contribution, history dates, XRP out, name in the 
   await p.tap('.plan .seg button:has-text("10 años")'); await h.wait(500);
   assert.ok((await years())[1] < mid, 'ten years of history are kinder than five');
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('.sheet-scroll *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('svg')).length), 0, 'nothing wider than the screen');
+  const dear = (await years())[2];
+  assert.match(await p.textContent('.sheet'), /Para comprar lo que hoy compras con \$1\sM, en 20\d\d necesitarás \$1,\d/);
+  await p.tap('.switch[aria-label="En dinero de hoy"]'); await h.wait(500);
+  assert.ok((await years())[2] < dear, 'without inflation it is sooner');
+  assert.equal(await p.locator('#goal-inflation').isVisible(), false);
   await p.fill('#goal-name', 'Mi casa'); await h.wait(700);
   await p.tap('.sheet .close'); await h.wait(900);
   const g = (await h.stored()).settings.goal;
-  assert.equal(g.name, 'Mi casa'); assert.equal(g.plan.years, 10); assert.equal(g.plan.split['cash:USD'], 0);
+  assert.equal(g.name, 'Mi casa'); assert.equal(g.plan.years, 10); assert.equal(g.inflation.on, false); assert.equal(g.plan.split['cash:USD'], 0);
   assert.match(await p.textContent('#goal'), /Mi casa/);
   assert.deepEqual(h.errors, []);
   await h.close();

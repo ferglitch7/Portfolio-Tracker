@@ -27,6 +27,14 @@ const ICON = {
 /** Newest first. `tone` is a CSS colour variable for the icon. */
 export const NOTES = [
   {
+    version: '3.2',
+    items: [
+      { icon: 'chart', tone: '--tint', title: 'Una meta más real', text: 'Reparte tu aporte entre tus activos y mira tres fechas, calculadas con sus precios de los últimos 3, 5 o 10 años.' },
+      { icon: 'percent', tone: '--tint', title: 'La inflación cuenta', text: 'La meta mantiene lo que tu dinero compra hoy. Puedes cambiar el 3 % o apagarlo.' },
+      { icon: 'sparkle', tone: '--tint', title: 'Ponle nombre', text: 'Toca el título de la meta para cambiarlo.' },
+    ],
+  },
+  {
     version: '3.1',
     items: [
       { icon: 'sparkle', tone: '--tint', title: 'Letra nueva', text: 'Toda la app usa Inter, y el balance muestra el símbolo y los centavos al mismo tamaño.' },

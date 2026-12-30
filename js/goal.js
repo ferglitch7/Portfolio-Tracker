@@ -8,11 +8,11 @@ import * as P from './prices.js';
 import * as F from './format.js';
 import { h, haptic, ICONS, reduceMotion } from './motion.js';
 import { openSheet, makeView, toast } from './sheet.js';
-import { segmented } from './ui.js';
-import { loadMonthly, planOf, usesHistory, projectPlan, neededPlan, planSection, planNote } from './plan.js';
-import { monthsToGoal, monthlyNeeded, futureValue, addMonths, milestones, projection, durationLabel } from './goal-math.js';
+import { segmented, toggle } from './ui.js';
+import { loadMonthly, planOf, usesHistory, projectPlan, neededPlan, planSection, planNote, inflationOf, INFLATION } from './plan.js';
+import { monthsToGoal, monthlyNeeded, futureValue, addMonths, milestones, projection, durationLabel, priceLevel } from './goal-math.js';
 
-const FIXED_NOTE = 'La proyección usa la rentabilidad que elijas; no es una predicción. Como referencia, una cartera diversificada de acciones ha rendido históricamente alrededor de 7\u00a0% al año descontando inflación, con años muy negativos de por medio.';
+const FIXED_NOTE = 'La proyección usa la rentabilidad que elijas; no es una predicción. Como referencia, una cartera diversificada de acciones ha rendido históricamente alrededor de 10\u00a0% al año (7\u00a0% descontando inflación), con años muy negativos de por medio.';
 const DEFAULT = { name: 'Road to 1M', amount: 1_000_000, monthly: 0, rate: 0.07 };
 
 /** The saved goal, normalised, or null. Amounts are in the goal's own currency. */
@@ -28,7 +28,7 @@ function standing(g, v) {
   const now = v.totalUsd * k;
   const marks = milestones(g.amount);
   const real = !v.loading && usesHistory(g, v);
-  const months = now >= g.amount ? 0 : real ? projectPlan(g, v, k).mid : monthsToGoal(now, g.amount, g.monthly, g.rate);
+  const months = now >= g.amount ? 0 : real ? projectPlan(g, v, k).mid : monthsToGoal(now, g.amount, g.monthly, g.rate, inflationOf(g));
   return { real, now, k, marks, months, pct: Math.min(1, now / g.amount), reachedIdx: marks.reduce((idx, m, i) => (now >= m ? i : idx), -1) };
 }
 
@@ -193,11 +193,12 @@ export function openGoal(getValuation) {
   function paint() {
     const v = getValuation();
     const real = usesHistory(draft, v);
+    const inf = inflationOf(draft);
     const k = P.rate(draft.ccy);
     const now = v.totalUsd * k;
     const pct = Math.min(1, now / draft.amount);
     const res = real && now < draft.amount ? projectPlan(draft, v, k) : null;
-    const months = res ? res.mid : monthsToGoal(now, draft.amount, draft.monthly, draft.rate);
+    const months = res ? res.mid : monthsToGoal(now, draft.amount, draft.monthly, draft.rate, inf);
 
     ringEl.querySelector('.fill').setAttribute('stroke-dasharray', `${(pct * RING).toFixed(1)} ${RING}`);
     pctEl.textContent = F.share(pct);
@@ -213,6 +214,9 @@ export function openGoal(getValuation) {
         h('b', { text: m == null ? 'Más de 60 años' : String(addMonths(new Date(), m).getFullYear()) }), h('small', { text: sub }));
       casesEl.replaceChildren(tile('Si va bien', res.good, '1 de cada 10 llega antes'), tile('Caso medio', res.mid, '5 de cada 10'), tile('Si va mal', res.bad, '9 de cada 10'));
     }
+    infRow.hidden = inf === 0 && draft.inflation?.on === false;
+    infNote.textContent = months && inf ? `Para comprar lo que hoy compras con ${compact(draft.amount, draft.ccy)}, en ${addMonths(new Date(), months).getFullYear()} necesitarás ${compact(draft.amount * priceLevel(inf, months), draft.ccy)}.` : '';
+    infNote.hidden = !infNote.textContent;
     fixedBox.hidden = real;
     plan.el.hidden = !real;
     note.textContent = res ? planNote(res) : FIXED_NOTE;
@@ -222,16 +226,16 @@ export function openGoal(getValuation) {
     // What a little more each month would change.
     const step = draft.monthly >= 1000 ? Math.round(draft.monthly * 0.2 / 50) * 50 || 100 : 100;
     const more = { ...draft, monthly: draft.monthly + step };
-    const faster = res ? projectPlan(more, v, k).mid : monthsToGoal(now, draft.amount, more.monthly, draft.rate);
+    const faster = res ? projectPlan(more, v, k).mid : monthsToGoal(now, draft.amount, more.monthly, draft.rate, inf);
     if (months !== 0 && faster != null && (months == null || faster < months)) {
       nudge.hidden = false;
       nudge.replaceChildren('Con ', h('b', { text: `${F.wholeMoney(step, draft.ccy)} más al mes` }), months == null ? ` llegas en ${durationLabel(faster)}.` : ` llegas ${durationLabel(months - faster)} antes.`);
     } else nudge.hidden = true;
 
     const horizonMonths = months != null && months > 0 ? Math.min(months, 100 * 12) : horizon * 12;
-    projHost.replaceChildren(projectionChart(res ? res.band : projection(now, draft.amount, draft.monthly, draft.rate, horizonMonths), draft.amount, draft.ccy));
+    projHost.replaceChildren(projectionChart(res ? res.band : projection(now, draft.amount, draft.monthly, draft.rate, horizonMonths, inf), draft.amount, draft.ccy));
 
-    const need = res ? neededPlan(draft, v, k, horizon * 12) : monthlyNeeded(now, draft.amount, draft.rate, horizon * 12);
+    const need = res ? neededPlan(draft, v, k, horizon * 12) : monthlyNeeded(now, draft.amount * priceLevel(inf, horizon * 12), draft.rate, horizon * 12);
     needEl.replaceChildren(
       h('span', { text: `Para llegar en ${horizon} años` }),
       h('b', { text: need === 0 ? 'Ya llegas sin aportar' : !Number.isFinite(need) ? '—' : `${F.wholeMoney(Math.ceil(need), draft.ccy)} al mes` }));
@@ -255,6 +259,12 @@ export function openGoal(getValuation) {
   rateInput.addEventListener('input', () => { draft.rate = Number(rateInput.value) / 100; paint(); save(); });
 
   const plan = planSection(draft, getValuation, () => P.rate(draft.ccy), () => { paintSoon(); save(); });
+  const setInflation = patch => { draft.inflation = { on: true, rate: INFLATION, ...draft.inflation, ...patch }; paintSoon(); save(); };
+  const infInput = h('input.field-input', { id: 'goal-inflation', type: 'text', inputmode: 'decimal', value: F.editable(draft.inflation?.rate ?? INFLATION), autocomplete: 'off', 'aria-label': 'Inflación anual' });
+  infInput.addEventListener('input', () => { const n = F.parseNumber(infInput.value); setInflation({ rate: n > 0 ? Math.min(20, n) : 0 }); });
+  const infRow = h('label.field', null, h('span.field-label', { text: 'Inflación anual' }), infInput, h('span.field-suffix', { text: '%' }));
+  const infNote = h('p.hint');
+  const infSwitch = toggle(draft.inflation?.on !== false, on => setInflation({ on }), 'En dinero de hoy');
   const fixedBox = h('div.goal-fixed', null,
     h('div.group', null,
       h('div.field.goal-rate', null, h('span.field-label', { text: 'Rentabilidad supuesta' }), rateLabel),
@@ -282,6 +292,8 @@ export function openGoal(getValuation) {
       h('div.goal-proj-card', null, projHost, legend),
       h('div.group', null,
         field('Aporte mensual', monthlyInput, draft.ccy)),
+      h('div.group', null, h('div.field', null, h('span.field-label', { text: 'En dinero de hoy' }), h('span.field-value'), infSwitch.el), infRow),
+      infNote,
       modeSeg.el,
       plan.el, fixedBox,
       note,

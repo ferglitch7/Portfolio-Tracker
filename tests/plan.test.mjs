@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cagr, worstFall, simulate, neededFor, splitBy } from '../js/plan-math.js';
-import { monthsToGoal, monthlyNeeded } from '../js/goal-math.js';
+import { monthsToGoal, monthlyNeeded, priceLevel, projection } from '../js/goal-math.js';
 
 const steady = (rate, n = 121) => Array.from({ length: n }, (_, i) => 100 * Math.pow(1 + rate, i / 12));
 
@@ -46,4 +46,21 @@ test('data file: finished months only, no holes or broken prices', () => {
   assert.equal(d.closes['metal:XAU'].length, 121);
   assert.equal(d.closes['crypto:ripple'].length, 121, 'XRP has its ten years');
   for (const [k, c] of Object.entries(d.closes)) assert.ok(c.length > 24 && c.length <= 121 && c.every(v => v > 0), k);
+});
+
+test('inflation: the goal grows with prices, both ways of projecting agree', () => {
+  const inf = 0.03, months = monthsToGoal(100000, 1e6, 300, 0.1, inf);
+  assert.ok(months > monthsToGoal(100000, 1e6, 300, 0.1));
+  // money at that date covers the dearer goal, a month before it does not
+  const { band, mid } = simulate([{ value: 100000, monthly: 300, closes: steady(0.1) }], 1e6, 5, inf);
+  assert.equal(mid, months);
+  // charts are in today's money, so the line crosses the plain goal at that date
+  const line = projection(100000, 1e6, 300, 0.1, months, inf).at(-1);
+  assert.ok(line.value >= 1e6 && line.value < 1.01e6);
+  assert.ok(band.at(-1).contributed < 100000 + 300 * band.at(-1).month);
+  const need = neededFor([{ value: 100000, monthly: 1, closes: steady(0.1) }], 1e6, 5, 120, inf);
+  assert.ok(Math.abs(need - monthlyNeeded(100000, 1e6 * priceLevel(inf, 120), 0.1, 120)) < 0.01);
+  // growth equal to inflation and nothing added never gets there
+  assert.equal(monthsToGoal(100000, 1e6, 0, 0.03, 0.03), null);
+  assert.ok(Math.abs(1e6 / priceLevel(0.03, 18 * 12) - 587395) < 1);
 });
